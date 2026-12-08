@@ -229,9 +229,6 @@ internal class Evaluation(
             if (failed) out += Found(path, native.rulePath, native.id, native.message)
         }
         if (value.rulesCount > 0) {
-            if (value.typeName in UNSUPPORTED_TYPES) {
-                throw RuntimeError("rules on ${value.typeName} are not supported yet")
-            }
             for (rule in value.rulesList) {
                 if (stop(out)) return
                 evaluate(programs, rule, subject, element, out)
@@ -248,9 +245,9 @@ internal class Evaluation(
                 out += Found(path, defined.rulePath, "enum.defined_only", "value must be one of the defined enum values")
             }
         }
-        if (value.hasAny() && subject is EncodedMessage) {
+        if (value.hasAny() && subject is com.google.protobuf.Any) {
             val any = value.any
-            val url = typeUrl(subject.toByteString())
+            val url = subject.typeUrl
             if (any.inCount > 0 && url !in any.inList) {
                 out += Found(path, any.inRulePath, "any.in", "type URL must be in the allow list")
             }
@@ -258,13 +255,6 @@ internal class Evaluation(
                 out += Found(path, any.notInRulePath, "any.not_in", "type URL must not be in the block list")
             }
         }
-    }
-
-    /** The type URL of an encoded `google.protobuf.Any`. */
-    private fun typeUrl(any: ByteString): String {
-        val index = WireIndex(any)
-        val i = index.find(1, WIRE_LEN)
-        return if (i < 0) "" else index.slice(i).toStringUtf8()
     }
 
     // MARK: Programs

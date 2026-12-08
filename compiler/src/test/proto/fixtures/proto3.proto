@@ -6,6 +6,7 @@ import "buf/validate/validate.proto";
 import "fixtures/proto2.proto";
 import "google/protobuf/any.proto";
 import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/wrappers.proto";
 
@@ -100,4 +101,38 @@ message Required {
     (buf.validate.field).string.min_len = 5,
     (buf.validate.field).ignore = IGNORE_ALWAYS
   ];
+}
+
+// Custom rules on JSON values and Anys, which CEL sees as a map, a JSON value, a list and the packed message.
+message Json {
+  google.protobuf.Struct object = 1 [(buf.validate.field).cel = {
+    id: "json.object"
+    message: "must have a name"
+    expression: "'name' in this"
+  }];
+  google.protobuf.Value value = 2 [(buf.validate.field).cel = {
+    id: "json.value"
+    message: "must be ok"
+    expression: "this == 'ok'"
+  }];
+  google.protobuf.ListValue list = 3 [(buf.validate.field).cel = {
+    id: "json.list"
+    message: "must have at most 2 items"
+    expression: "this.size() <= 2"
+  }];
+  repeated google.protobuf.Value numbers = 4 [(buf.validate.field).repeated.items.cel = {
+    id: "json.number"
+    message: "must be positive"
+    expression: "this > 0.0"
+  }];
+  google.protobuf.Any timeout = 5 [(buf.validate.field).cel = {
+    id: "json.timeout"
+    message: "must be at most 5s"
+    expression: "this <= duration('5s')"
+  }];
+  google.protobuf.Any leaf = 6 [(buf.validate.field).cel = {
+    id: "json.leaf"
+    message: "must be a leaf of x"
+    expression: "this.value == 'x'"
+  }];
 }
