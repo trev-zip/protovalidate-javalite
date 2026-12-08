@@ -6,7 +6,7 @@
   "files.readonlyInclude": {
     "deps.json": true,
     "flake.lock": true,
-    "gradle.lockfile": true
+    "**/gradle.lockfile": true
   },
 
   "editor.semanticHighlighting.enabled": true,

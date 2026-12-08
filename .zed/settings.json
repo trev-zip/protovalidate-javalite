@@ -6,7 +6,7 @@
   "file_types": {
     "Shell Script": [".envrc*"]
   },
-  "read_only_files": ["deps.json", "flake.lock", "gradle.lockfile", "..."],
+  "read_only_files": ["deps.json", "flake.lock", "**/gradle.lockfile", "..."],
   "lsp": {
     "kotlin-lsp": {
       "binary": {

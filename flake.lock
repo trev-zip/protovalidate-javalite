@@ -16,9 +16,26 @@
         "type": "github"
       }
     },
+    "protovalidate": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796412036,
+        "narHash": "sha256-0R2uyqixxKpxpsXbb9iD2n6Kp/9iff6yZlCHWfVvqVE=",
+        "owner": "bufbuild",
+        "repo": "protovalidate",
+        "rev": "48b1d1ffb6b30431d68a67ce165016dc715c6ac7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "bufbuild",
+        "repo": "protovalidate",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "nixpkgs": "nixpkgs",
+        "protovalidate": "protovalidate",
         "systems": "systems",
         "trevpkgs": "trevpkgs"
       }
