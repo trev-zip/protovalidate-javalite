@@ -18,10 +18,16 @@ version = "0.0.1"
 val protovalidateProtos =
     providers.environmentVariable("PROTOVALIDATE").map { file(it).resolve("proto/protovalidate") }
 
+/** CEL's protos, from the google/cel-spec flake input that the dev shell and the Nix build put in CEL_SPEC. */
+val celSpecProtos = providers.environmentVariable("CEL_SPEC").map { file(it).resolve("proto") }
+
+/** The compiled rules' format, which the compiler writes and the runtime reads. */
+val compiledProtos = layout.projectDirectory.dir("proto")
+
 /**
- * protoc's java_out options for each subproject's buf.validate classes: lite classes for the runtime,
- * which Android apps run on protobuf-javalite, and full classes for the compiler, which reads the rules
- * from descriptors.
+ * protoc's java_out options for each subproject's buf.validate and compiled-rules classes: lite classes
+ * for the runtime, which Android apps run on protobuf-javalite, and full classes for the compiler, which
+ * reads the rules from descriptors.
  */
 val javaOutOptions =
     mapOf(
@@ -59,21 +65,30 @@ subprojects {
     val options = javaOutOptions[project.name]
     if (options != null) {
         pluginManager.withPlugin("java") {
-            // Generates buf/validate/validate.proto's classes, into a source directory of their own.
+            // Generates the classes of buf/validate/validate.proto and of the compiled rules, into a source
+            // directory of their own. cel-java's jars hold the classes of CEL's protos, which the compiled
+            // rules import.
             val generateProto =
                 tasks.register<Exec>("generateProto") {
-                    description = "Generates the buf.validate classes with protoc."
+                    description = "Generates the buf.validate and compiled-rules classes with protoc."
                     val protos = protovalidateProtos
+                    val celProtos = celSpecProtos
+                    val compiled = compiledProtos
                     val output = layout.buildDirectory.dir("generated/sources/proto/main/java")
                     inputs.dir(protos).withPropertyName("protos")
+                    inputs.dir(celProtos).withPropertyName("celProtos")
+                    inputs.dir(compiled).withPropertyName("compiledProtos")
                     inputs.property("javaOutOptions", options)
                     outputs.dir(output).withPropertyName("output")
                     executable = "protoc"
                     argumentProviders.add {
                         listOf(
                             "--proto_path=${protos.get()}",
+                            "--proto_path=${celProtos.get()}",
+                            "--proto_path=${compiled.asFile}",
                             "--java_out=$options:${output.get().asFile}",
                             "buf/validate/validate.proto",
+                            "zip/trev/llc/protovalidatejavalite/compiled/compiled.proto",
                         )
                     }
                     doFirst {

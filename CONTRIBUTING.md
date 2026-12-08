@@ -18,7 +18,7 @@ direnv allow
 
 ### dependencies
 
-the build generates the `buf.validate` classes with protoc from [protovalidate](https://github.com/bufbuild/protovalidate), which the dev shell puts in `PROTOVALIDATE`. after changing gradle dependencies, update `*/gradle.lockfile` and `deps.json`:
+the build generates the `buf.validate` and compiled-rules classes with protoc, from [protovalidate](https://github.com/bufbuild/protovalidate) and [cel-spec](https://github.com/google/cel-spec), which the dev shell puts in `PROTOVALIDATE` and `CEL_SPEC`. after changing gradle dependencies, update `*/gradle.lockfile` and `deps.json`:
 
 ```sh
 nix run .#update-deps
