@@ -64,6 +64,14 @@
       "matchManagers": ["gradle"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "kotlin packages"
+    },
+    // compiler/.../cel/SelectOptimizer.java is copied from cel-java, and the runtime reads what it
+    // writes, so cel-java is updated by hand, together with it
+    {
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["dev.cel:*"],
+      "groupName": "cel-java",
+      "automerge": false
     }
   ]
 }

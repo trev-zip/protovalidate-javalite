@@ -22,6 +22,15 @@ dependencies {
 
 `protovalidate-javalite-compiler` compiles the `buf.validate` rules where code is generated, on the JVM with protobuf-java.
 
+## design
+
+protovalidate-javalite is still being built, following [#1](https://trev.zip/llc/protovalidate-javalite/issues/1). This is the design it follows.
+
+- **compiled rules**: lite messages carry no descriptors, and cel-java's lite runtime has no CEL parser or checker, so the rules can't be read and compiled on the device as [protovalidate-swift](https://trev.zip/llc/protovalidate-swift) and [protovalidate-erlang](https://trev.zip/llc/protovalidate-erlang) compile them at runtime. `compiler` compiles them where code is generated, on the JVM with protobuf-java and cel-java, and `runtime` checks messages with what it wrote. The two hold the same classes, built for protobuf-java and for protobuf-javalite, so they never share a classpath
+- **format**: [`compiled.proto`](proto/zip/trev/llc/protovalidatejavalite/compiled/compiled.proto)'s `CompiledRules`, a versioned protobuf message. For each message type it lists the message, oneof and field rules, and each CEL rule as a type-checked `cel.expr.CheckedExpr` whose only variables are `this` and `now`. It also lists the type's strings that must be valid UTF-8. Types refer to each other by index. The runtime rejects rules of another format version, so `compiler` and `runtime` come from the same release
+- **shipping**: `runtime` takes an encoded `CompiledRules`, and doesn't care where it comes from. A protoc plugin, `protoc-gen-protovalidate-javalite`, is to write it into a Java source that embeds it, which works with protobuf-gradle-plugin, `buf generate` and plain protoc. TrevRPC's generator can call `compiler` directly
+- **encoded messages**: messages are read from their encoding, so that bytes and `MessageLite`s, which are encoded once, take the same path. CEL reads fields by number: `compiler` rewrites each field selection with cel-java's `SelectOptimizer`, which puts the field numbers and types in the expression, and the lite runtime selects them from the encoding without descriptors. cel-java 0.15.0 doesn't publish that optimizer, so `compiler` has a copy of its source, kept at the cel-java version that `runtime` uses. As in protovalidate-swift, every string that must be valid UTF-8 is checked, read by a rule or not, since protobuf's own runtimes refuse to parse a message where one isn't
+
 ## contributing
 
 see [CONTRIBUTING.md](CONTRIBUTING.md) for requirements and getting started

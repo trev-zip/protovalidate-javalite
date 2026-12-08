@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "cel-spec": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796419493,
+        "narHash": "sha256-6SVBg8xrS0ubhUv7EeE8g6fZEOHAjWsz04vSSUuHYnA=",
+        "owner": "google",
+        "repo": "cel-spec",
+        "rev": "4edab63ee49062ba5d171b06244041b28e0c3b6b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "google",
+        "repo": "cel-spec",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796122893,
@@ -34,6 +50,7 @@
     },
     "root": {
       "inputs": {
+        "cel-spec": "cel-spec",
         "nixpkgs": "nixpkgs",
         "protovalidate": "protovalidate",
         "systems": "systems",

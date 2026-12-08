@@ -23,6 +23,11 @@
       url = "github:bufbuild/protovalidate";
       flake = false;
     };
+    # CEL's protos, for the cel.expr.CheckedExpr that compiled rules hold
+    cel-spec = {
+      url = "github:google/cel-spec";
+      flake = false;
+    };
   };
 
   outputs =
@@ -30,6 +35,7 @@
       self,
       trevpkgs,
       protovalidate,
+      cel-spec,
       ...
     }:
     trevpkgs.libs.mkFlake (
@@ -39,8 +45,11 @@
         devShells = {
           default = pkgs.mkShell {
             shellHook = pkgs.trev.shellhook.ref;
-            # generateProto reads buf/validate/validate.proto from here
-            env.PROTOVALIDATE = "${protovalidate}";
+            # generateProto reads buf/validate/validate.proto and cel/expr/checked.proto from here
+            env = {
+              PROTOVALIDATE = "${protovalidate}";
+              CEL_SPEC = "${cel-spec}";
+            };
             packages = with pkgs; [
               # kotlin
               gradle_9
@@ -73,7 +82,10 @@
           };
 
           release = pkgs.mkShell {
-            env.PROTOVALIDATE = "${protovalidate}";
+            env = {
+              PROTOVALIDATE = "${protovalidate}";
+              CEL_SPEC = "${cel-spec}";
+            };
             packages = with pkgs; [
               trev.flake-release
               gradle_9
@@ -83,7 +95,10 @@
           };
 
           update = pkgs.mkShell {
-            env.PROTOVALIDATE = "${protovalidate}";
+            env = {
+              PROTOVALIDATE = "${protovalidate}";
+              CEL_SPEC = "${cel-spec}";
+            };
             packages = with pkgs; [
               gradle_9
               jdk25
@@ -111,6 +126,7 @@
             ];
             script = ''
               export PROTOVALIDATE=${protovalidate}
+              export CEL_SPEC=${cel-spec}
               gradle jar check resolveAndLockAll --write-locks
               update_script=$(nix build .#default.mitmCache.updateScript --no-link --print-out-paths)
               USE_BWRAP=0 "$update_script"
@@ -134,6 +150,7 @@
                   ./settings.gradle.kts
                   ./LICENSE
                   ./compiler
+                  ./proto
                   ./runtime
                 ];
               };
@@ -144,7 +161,10 @@
                 protobuf
               ];
 
-              env.PROTOVALIDATE = "${protovalidate}";
+              env = {
+                PROTOVALIDATE = "${protovalidate}";
+                CEL_SPEC = "${cel-spec}";
+              };
 
               mitmCache = pkgs.gradle_9.fetchDeps {
                 pkg = final.finalPackage;

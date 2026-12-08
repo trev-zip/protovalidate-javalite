@@ -1,0 +1,190 @@
+// What protovalidate-javalite's compiler hands to its runtime: the buf.validate rules of a set of
+// message types, compiled where code is generated so that the runtime can check messages without
+// descriptors, a CEL parser or a CEL checker.
+//
+// The compiler reads the rules from descriptors and type-checks their CEL expressions. Then it
+// rewrites each field selection into field numbers and wire types with SelectOptimizer, and folds
+// the `rules` and `rule` variables into constants. The runtime walks a message's encoding with the
+// fields listed here, and evaluates each expression with CelLiteRuntime over the encoded message.
+//
+// The runtime and the compiler must come from the same release. The runtime rejects compiled
+// rules of another `version`.
+edition = "2023";
+
+package zip.trev.llc.protovalidatejavalite.compiled;
+
+import "buf/validate/validate.proto";
+import "cel/expr/checked.proto";
+import "google/protobuf/descriptor.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "CompiledProto";
+option java_package = "zip.trev.llc.protovalidatejavalite.compiled";
+
+// The compiled rules of a set of message types, and of every type that they contain and that has
+// rules or strings that must be valid UTF-8.
+message CompiledRules {
+  // The version of this format. It changes whenever a runtime could misread rules that another
+  // compiler wrote, including when the select-optimized CEL that cel-java's lite runtime evaluates
+  // changes.
+  uint32 version = 1;
+  // The types, which refer to each other by their index in this list.
+  repeated MessageType types = 2;
+}
+
+// A message type's compiled rules.
+message MessageType {
+  // The type's full name, such as `acme.user.v1.User`.
+  string name = 1;
+  // Whether the type has rules, its own or those of the types it contains. A message of a type
+  // without rules is only checked for valid UTF-8 (see `utf8`).
+  bool has_rules = 2;
+  // Why the type's rules, or the rules of a type it contains, could not be compiled. When set,
+  // validating a message of this type fails with a CompilationError with this message, and the
+  // other fields are empty.
+  string compilation_error = 3;
+  // The type's message rules: `(buf.validate.message).cel`, and the predefined message rules.
+  // `this` is the message.
+  repeated Rule rules = 4;
+  // Its oneof rules: required protobuf oneofs, and `(buf.validate.message).oneof`.
+  repeated Oneof oneofs = 5;
+  // Its fields that have rules, or whose messages have rules.
+  repeated Field fields = 6;
+  // Its fields that hold strings that must be valid UTF-8, or messages that do. Protobuf's own
+  // runtimes refuse to parse a message with invalid UTF-8 in such a string, so the runtime checks
+  // every one of them, whether or not a rule reads it.
+  repeated Utf8Field utf8 = 7;
+}
+
+// A rule that a CEL expression checks.
+message Rule {
+  // The rule's ID, the violation's `rule_id`.
+  string id = 1;
+  // The violation's message when the expression returns false. An expression that returns a
+  // string reports that string instead, or no violation when it is empty.
+  string message = 2;
+  // The expression as written, for error messages.
+  string expression = 3;
+  // The expression, type-checked and select-optimized. Its only variables are `this` and `now`.
+  cel.expr.CheckedExpr checked = 4;
+  // The violation's `rule`: the path to the rule in the field, message or oneof rules, such as
+  // `string.min_len` or `repeated.items.string.min_len`.
+  buf.validate.FieldPath rule_path = 5;
+}
+
+// A oneof rule.
+message Oneof {
+  oneof kind {
+    // `(buf.validate.oneof).required` on a protobuf oneof.
+    ProtobufOneof protobuf = 1;
+    // A `(buf.validate.message).oneof` rule.
+    MessageOneof message = 2;
+  }
+}
+
+// A protobuf oneof that must have one of its fields set.
+message ProtobufOneof {
+  // The oneof's name, the violation's field path.
+  string name = 1;
+  // The numbers of its fields.
+  repeated int32 fields = 2;
+}
+
+// A `(buf.validate.message).oneof` rule: at most one of `fields` may be set, and one must be if
+// `required` is.
+message MessageOneof {
+  // The fields, in the order the rule lists them.
+  repeated OneofField fields = 1;
+  bool required = 2;
+  // The violation's `rule`, such as `oneof[0]`.
+  buf.validate.FieldPath rule_path = 3;
+}
+
+// A field of a `(buf.validate.message).oneof` rule.
+message OneofField {
+  int32 number = 1;
+  string name = 2;
+  // How the field's zero value is read, for fields without presence.
+  google.protobuf.FieldDescriptorProto.Type type = 3;
+  bool repeated = 4;
+  bool has_presence = 5;
+}
+
+// A field with rules.
+message Field {
+  // The violation's field path element for the field, without a subscript.
+  buf.validate.FieldPathElement element = 1;
+  // How the field's values are encoded and read. For a map, the type of its entries, MESSAGE.
+  google.protobuf.FieldDescriptorProto.Type type = 2;
+  Cardinality cardinality = 3;
+  // Whether the field tracks presence. Fields that don't are unset when they hold their zero
+  // value.
+  bool has_presence = 4;
+  // `(buf.validate.field).required`.
+  bool required = 5;
+  // `(buf.validate.field).ignore`.
+  buf.validate.Ignore ignore = 6;
+  // For an enum field, the number of the enum's first value: its zero value for
+  // `IGNORE_IF_ZERO_VALUE`.
+  int32 enum_zero = 7;
+  // For a map, its keys' and values' types.
+  google.protobuf.FieldDescriptorProto.Type key_type = 8;
+  google.protobuf.FieldDescriptorProto.Type value_type = 9;
+  // The rules of the field's value: of the whole list for a repeated field, and of the whole map
+  // for a map.
+  Value value = 10;
+  // The rules of each item of a repeated field.
+  Value items = 11;
+  // The rules of each key and each value of a map.
+  Value keys = 12;
+  Value values = 13;
+}
+
+// How many values a field holds.
+enum Cardinality {
+  CARDINALITY_UNSPECIFIED = 0;
+  CARDINALITY_SINGULAR = 1;
+  CARDINALITY_REPEATED = 2;
+  CARDINALITY_MAP = 3;
+}
+
+// The rules of a value: a field's, or an item's, key's or value's of a repeated field or a map.
+message Value {
+  // The rules that CEL expressions check: the standard, predefined and custom rules. `this` is the
+  // value.
+  repeated Rule rules = 1;
+  // For a message, the index in `CompiledRules.types` of its type, when that type has rules.
+  int32 message_type = 2;
+  // For an enum with `defined_only`, its defined values.
+  DefinedOnly defined_only = 3;
+  // For a `google.protobuf.Any` with `any.in` or `any.not_in`, those type URLs.
+  AnyRules any = 4;
+}
+
+// An enum's `defined_only` rule.
+message DefinedOnly {
+  repeated int32 values = 1;
+  // The violation's `rule`, such as `enum.defined_only`.
+  buf.validate.FieldPath rule_path = 2;
+}
+
+// A `google.protobuf.Any`'s `any.in` and `any.not_in` rules.
+message AnyRules {
+  repeated string in = 1;
+  repeated string not_in = 2;
+  // The violations' `rule`s, such as `any.in`.
+  buf.validate.FieldPath in_rule_path = 3;
+  buf.validate.FieldPath not_in_rule_path = 4;
+}
+
+// A field that holds strings that must be valid UTF-8, or messages that do.
+message Utf8Field {
+  int32 number = 1;
+  // The field's full name, for the error, such as `acme.user.v1.User.email`.
+  string full_name = 2;
+  // STRING, or MESSAGE or GROUP for messages that hold such strings. A map field is a repeated
+  // MESSAGE of its entry type.
+  google.protobuf.FieldDescriptorProto.Type type = 3;
+  // For a MESSAGE or GROUP, the index in `CompiledRules.types` of its type.
+  int32 message_type = 4;
+}

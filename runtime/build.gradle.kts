@@ -6,7 +6,12 @@ plugins {
     `maven-publish`
 }
 
+// The compiler's fixtures, which the tests check the lite runtime against.
+val compilerFixtures = configurations.dependencyScope("compilerFixtures")
+val compilerFixturesFiles = configurations.resolvable("compilerFixturesFiles") { extendsFrom(compilerFixtures.get()) }
+
 dependencies {
+    add(compilerFixtures.name, project(path = ":compiler", configuration = "runtimeFixtures"))
     // The buf.validate classes, such as Violation, extend protobuf-javalite's.
     api("com.google.protobuf:protobuf-javalite:4.36.2")
     // CEL's lite runtime, which evaluates checked expressions without descriptors.
@@ -86,4 +91,10 @@ val checkLite =
 
 tasks.check {
     dependsOn(checkLite)
+}
+
+tasks.test {
+    val fixtures = compilerFixturesFiles.get()
+    inputs.files(fixtures).withPropertyName("fixtures")
+    jvmArgumentProviders.add { listOf("-Dprotovalidate.fixtures=${fixtures.singleFile}") }
 }
