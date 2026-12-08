@@ -1,0 +1,10 @@
+{
+  "recommendations": [
+    "mkhl.direnv",
+    "jetbrains.kotlin-server",
+    "jnoortheen.nix-ide",
+    "oxc.oxc-vscode",
+    "redhat.vscode-yaml",
+    "tombi-toml.tombi"
+  ]
+}

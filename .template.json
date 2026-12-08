@@ -1,0 +1,6 @@
+{
+  "$schema": "https://trev.zip/template/kotlin/raw/branch/main/template.schema.json",
+  "url": "https://trev.zip/template/kotlin",
+  "commit": "8f6bcb0761903813919a31467dd83b221b61c5a8",
+  "library": true
+}

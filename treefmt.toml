@@ -1,0 +1,15 @@
+#:schema https://www.schemastore.org/treefmt.json
+
+[formatter.ktlint]
+command = "ktlint"
+options = ["--format"]
+includes = ["*.kt", "*.kts"]
+
+[formatter.nixfmt]
+command = "nixfmt"
+includes = ["*.nix"]
+
+[formatter.oxfmt]
+command = "oxfmt"
+options = ["--write", "--no-error-on-unmatched-pattern"]
+includes = ["*.json", "*.jsonc", "*.yaml", "*.toml", "*.md"]
