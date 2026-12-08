@@ -4,10 +4,15 @@ import com.google.common.primitives.UnsignedLong
 import com.google.protobuf.ByteString
 import com.google.protobuf.DescriptorProtos.FieldDescriptorProto.Type
 import com.google.protobuf.InvalidProtocolBufferException
+import com.google.protobuf.ListValue
+import com.google.protobuf.MessageLite
+import com.google.protobuf.Struct
 import dev.cel.common.values.CelByteString
 import java.time.DateTimeException
 import java.time.Duration
 import java.time.Instant
+import com.google.protobuf.Any as AnyMessage
+import com.google.protobuf.Value as JsonValue
 
 /** The wire type that a field of [type] is encoded with, unpacked. */
 internal fun wireTypeOf(type: Type): Int =
@@ -120,6 +125,7 @@ internal fun isZero(
         is Duration -> value.isZero
         is Instant -> value == Instant.EPOCH
         is EncodedMessage -> value.toByteString().isEmpty
+        is MessageLite -> value.serializedSize == 0
         else -> false
     }
 
@@ -136,13 +142,12 @@ private val WRAPPER_TYPES =
         "google.protobuf.UInt64Value" to Type.TYPE_UINT64,
     )
 
-/** The well-known types whose CEL values are maps and lists, which rules can't be evaluated over yet. */
-internal val UNSUPPORTED_TYPES = setOf("google.protobuf.Struct", "google.protobuf.Value", "google.protobuf.ListValue")
-
 /**
  * A message of type [typeName], encoded as [bytes], as CEL has it: a duration or a timestamp as its
  * `java.time` value, a wrapper as the value it wraps, and any other message as its encoding, which the lite
- * runtime reads by field number.
+ * runtime reads by field number. `google.protobuf.Struct`, `Value`, `ListValue` and `Any` are protobuf-javalite's
+ * own messages, which the lite runtime makes a map, a JSON value, a list, and the message an Any packs, as
+ * protovalidate-go's CEL does.
  */
 internal fun messageValue(
     bytes: ByteString,
@@ -158,6 +163,22 @@ internal fun messageValue(
             "google.protobuf.Timestamp" -> {
                 val fields = WireIndex(bytes)
                 return Instant.ofEpochSecond(fields.int64(1), fields.int64(2).toInt().toLong())
+            }
+
+            "google.protobuf.Struct" -> {
+                return Struct.parseFrom(bytes)
+            }
+
+            "google.protobuf.Value" -> {
+                return JsonValue.parseFrom(bytes)
+            }
+
+            "google.protobuf.ListValue" -> {
+                return ListValue.parseFrom(bytes)
+            }
+
+            "google.protobuf.Any" -> {
+                return AnyMessage.parseFrom(bytes)
             }
         }
         val wrapped = WRAPPER_TYPES[typeName]
