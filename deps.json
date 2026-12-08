@@ -113,6 +113,11 @@
   }
  },
  "https://repo.maven.apache.org/maven2": {
+  "build/buf#protovalidate/1.3.1": {
+   "jar": "sha256-ZWkaytmoOMt+Vltu31Od9cErE3wH56IMUB1kea4brfo=",
+   "module": "sha256-uJL8WOOkN8gIx1SBIFd2nDUe2to9yW8Kao3U8oLZiok=",
+   "pom": "sha256-QyzyI+xZGKmhkkHnSB2J52pmdi6El+W9gcBoRM0wGv8="
+  },
   "com/google/auto/value#auto-value-annotations/1.11.1": {
    "jar": "sha256-bGGhFCClzd8zE4iOnTNdXu3765qNomWRRw+/5h9b+Fk=",
    "pom": "sha256-uKaM3pYAYikDcy9qglhYj9CX0pDLE3ij8JLyzcQy/LY="

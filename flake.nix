@@ -130,7 +130,7 @@
               export PROTOVALIDATE=${protovalidate}
               export CEL_SPEC=${cel-spec}
               # the conformance suite resolves nothing that check doesn't
-              gradle jar executableJar check resolveAndLockAll --write-locks -x :conformance:conformance -x :conformance:shrunkConformance
+              gradle jar executableJar check :bench:benchDist resolveAndLockAll --write-locks -x :conformance:conformance -x :conformance:shrunkConformance
               update_script=$(nix build .#default.mitmCache.updateScript --no-link --print-out-paths)
               USE_BWRAP=0 "$update_script"
             '';
@@ -155,6 +155,12 @@
             meta.mainProgram = "protovalidate-conformance";
           };
 
+          # nix run .#bench: the benchmarks, beside protovalidate-java and protovalidate-go's
+          bench = pkgs.callPackage ./bench {
+            protovalidate-javalite = self.packages.${system}.default;
+            protovalidateSrc = protovalidate;
+          };
+
           default = pkgs.stdenv.mkDerivation (
             final: with pkgs.lib; {
               pname = "protovalidate-javalite";
@@ -169,6 +175,12 @@
                   ./settings.gradle.kts
                   ./LICENSE
                   ./android
+                  # the benchmarks' JVM sides, which bench/default.nix builds
+                  ./bench/build.gradle.kts
+                  ./bench/cel.tsv
+                  ./bench/gradle.lockfile
+                  ./bench/proto
+                  ./bench/src
                   ./compiler
                   ./conformance
                   ./proto
@@ -198,7 +210,8 @@
               __darwinAllowLocalNetworking = true;
 
               gradleBuildTask = "jar executableJar";
-              gradleUpdateTask = "jar executableJar check -x :conformance:conformance -x :conformance:shrunkConformance";
+              # the benchmarks' JVM sides, which bench/default.nix builds with these dependencies too
+              gradleUpdateTask = "jar executableJar check :bench:benchDist -x :conformance:conformance -x :conformance:shrunkConformance";
               gradleCheckTask = "check";
               doCheck = true;
 
@@ -236,6 +249,8 @@
         formatter = pkgs.treefmt.withConfig {
           configFile = ./treefmt.toml;
           runtimeInputs = with pkgs; [
+            buf
+            go
             ktlint
             nixfmt
             oxfmt
@@ -244,6 +259,8 @@
 
         # nix flake check
         checks = pkgs.trev.libs.mkChecks {
+          bench = pkgs.trev.libs.callChecks ./bench { inherit self; };
+
           kotlin-lint = {
             root = ./.;
             filter = file: file.hasExt "kt" || file.hasExt "kts";

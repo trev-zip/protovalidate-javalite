@@ -51,6 +51,14 @@ ktlint
 
 `gradle check` runs protovalidate's conformance suite with `protovalidate-conformance`, which the dev shell provides, once as it is and once with the runtime shrunk by R8. `gradle :conformance:conformance` runs only the suite. It also runs the `android` project's checks: `gradle :android:check` runs only them, and writes the size report to `android/build/reports/android/size.md`.
 
+### bench
+
+```sh
+nix run .#bench -- -quick
+```
+
+runs the benchmarks of [`bench`](bench) quickly, to check that they run, as `nix flake check` does. [`bench/README.md`](bench/README.md) says what they measure, and how to run them on the benchmark host, where their figures mean something
+
 ### build
 
 ```sh
