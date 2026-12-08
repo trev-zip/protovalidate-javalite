@@ -104,6 +104,7 @@ internal class ExpressionCompiler(
                 throw CompileException("expression outputs ${checked.resultType.name()}, wanted either bool or string")
             }
             checked = environment.folder.optimize(checked)
+            checked = pruneConditionals(checked, environment.cel)
             if (alwaysPasses(checked)) return null
             checked = restoreLiterals(checked, environment.cel)
             checkLiteRuntimeCanEvaluate(checked)
@@ -167,6 +168,76 @@ internal class ExpressionCompiler(
             val name =
                 args[1].takeIf { it.kind == Kind.CONSTANT && it.constant().kind == CelConstant.Kind.STRING_VALUE } ?: return@forEachNode
             node.setSelect(CelMutableSelect.create(args[0], name.constant().stringValue()))
+        }
+    }
+
+    /**
+     * Prunes what folding leaves when an operand calls a function it doesn't evaluate, such as `isNan`: a
+     * conditional with a constant condition becomes the branch it takes, `false && x` false, `true || x`
+     * true, `true && x` and `false || x` x, and `!` of a constant its negation. CEL gives the same results,
+     * even when `x` is an error.
+     */
+    private fun pruneConditionals(
+        ast: CelAbstractSyntaxTree,
+        cel: Cel,
+    ): CelAbstractSyntaxTree {
+        val mutable = CelMutableAst.fromCelAst(ast)
+        var changed = false
+        do {
+            var pruned = false
+            forEachNode(mutable.expr()) { node ->
+                if (pruned || node.kind != Kind.CALL) return@forEachNode
+                val call = node.call()
+                val args = call.args()
+                val constants = args.map(::constantBool)
+                when {
+                    call.function() == "_?_:_" && args.size == 3 && constants[0] != null -> {
+                        replace(node, if (constants[0] == true) args[1] else args[2])
+                        pruned = true
+                    }
+
+                    (call.function() == "_&&_" || call.function() == "_||_") && args.size == 2 -> {
+                        // The value that decides the operator on its own: false for &&, true for ||.
+                        val decisive = call.function() == "_||_"
+                        val index = constants.indexOfFirst { it != null }.takeIf { it >= 0 } ?: return@forEachNode
+                        if (constants[index] == decisive) {
+                            node.setConstant(CelConstant.ofValue(decisive))
+                        } else {
+                            replace(node, args[1 - index])
+                        }
+                        pruned = true
+                    }
+
+                    call.function() == "!_" && args.size == 1 && constants[0] != null -> {
+                        node.setConstant(CelConstant.ofValue(constants[0] != true))
+                        pruned = true
+                    }
+                }
+            }
+            changed = changed || pruned
+        } while (pruned)
+        return if (changed) cel.check(mutable.toParsedAst()).ast else ast
+    }
+
+    /** The value of a bool constant, or null for any other expression. */
+    private fun constantBool(expr: CelMutableExpr): Boolean? =
+        if (expr.kind == Kind.CONSTANT && expr.constant().kind == CelConstant.Kind.BOOLEAN_VALUE) expr.constant().booleanValue() else null
+
+    /** Makes [target] the expression [source] is, keeping its ID. */
+    private fun replace(
+        target: CelMutableExpr,
+        source: CelMutableExpr,
+    ) {
+        when (source.kind) {
+            Kind.CONSTANT -> target.setConstant(source.constant())
+            Kind.IDENT -> target.setIdent(source.ident())
+            Kind.SELECT -> target.setSelect(source.select())
+            Kind.CALL -> target.setCall(source.call())
+            Kind.LIST -> target.setList(source.list())
+            Kind.STRUCT -> target.setStruct(source.struct())
+            Kind.MAP -> target.setMap(source.map())
+            Kind.COMPREHENSION -> target.setComprehension(source.comprehension())
+            else -> error("unexpected ${source.kind}")
         }
     }
 

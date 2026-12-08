@@ -44,6 +44,7 @@ internal class Found(
 internal class Evaluation(
     private val universe: Universe,
     private val failFast: Boolean,
+    private val indexes: Indexes,
 ) {
     private var now: Instant? = null
 
@@ -71,7 +72,7 @@ internal class Evaluation(
         val type = universe.types[typeIndex]
         if (type.compilationError.isNotEmpty()) throw CompilationError(type.compilationError)
         val programs = universe.programsOf(typeIndex)
-        val index = WireIndex(bytes)
+        val index = indexes.of(bytes)
         if (type.rulesCount > 0) {
             val self = EncodedMessage(bytes)
             for (rule in type.rulesList) {
@@ -136,7 +137,7 @@ internal class Evaluation(
     // MARK: Fields
 
     private fun evaluateField(
-        programs: IdentityHashMap<Rule, Program>,
+        programs: Plan,
         field: Field,
         index: WireIndex,
         out: MutableList<Found>,
@@ -207,7 +208,7 @@ internal class Evaluation(
      * violations whose field path is [element], if it isn't null.
      */
     private fun evaluateValue(
-        programs: IdentityHashMap<Rule, Program>,
+        programs: Plan,
         value: Value,
         subject: Any,
         element: FieldPathElement?,
@@ -216,6 +217,17 @@ internal class Evaluation(
     ) {
         if (value.ignoreIfZero && isZero(subject, value.enumZero)) return
         val path = if (element == null) emptyList() else listOf(element)
+        for (native in value.nativeList) {
+            if (stop(out)) return
+            val check = programs.natives[native] ?: throw CompilationError("the rule ${native.id} was not compiled")
+            val failed =
+                try {
+                    check.fails(subject)
+                } catch (e: RuntimeException) {
+                    throw RuntimeError("error evaluating ${native.id}: ${e.message}", e)
+                }
+            if (failed) out += Found(path, native.rulePath, native.id, native.message)
+        }
         if (value.rulesCount > 0) {
             if (value.typeName in UNSUPPORTED_TYPES) {
                 throw RuntimeError("rules on ${value.typeName} are not supported yet")
@@ -259,13 +271,13 @@ internal class Evaluation(
 
     /** Adds the violation of a rule's program, if there is one: it fails with `false`, or a non-empty string as its message. */
     private fun evaluate(
-        programs: IdentityHashMap<Rule, Program>,
+        programs: Plan,
         rule: Rule,
         subject: Any,
         element: FieldPathElement?,
         out: MutableList<Found>,
     ) {
-        val program = programs[rule] ?: throw CompilationError("the rule ${rule.id} was not compiled")
+        val program = programs.programs[rule] ?: throw CompilationError("the rule ${rule.id} was not compiled")
         val now = now ?: Instant.now().also { now = it }
         val result =
             try {

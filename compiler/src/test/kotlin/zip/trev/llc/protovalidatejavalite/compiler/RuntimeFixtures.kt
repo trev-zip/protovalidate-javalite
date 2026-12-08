@@ -99,9 +99,9 @@ fun main(args: Array<String>) {
     val (outputPath, conformancePath, fixturesPath) = args
     val output = File(outputPath).apply { mkdirs() }
 
-    // protovalidate's conformance cases, compiled, so that the runtime's tests can check that the lite
-    // runtime can plan every rule.
-    val conformance = RuleCompiler(FileDescriptorSet.parseFrom(File(conformancePath).readBytes()))
+    // protovalidate's conformance cases, compiled as CEL, without native checks, so that the runtime's tests
+    // can check that the lite runtime can plan every rule.
+    val conformance = RuleCompiler(FileDescriptorSet.parseFrom(File(conformancePath).readBytes()), native = false)
     val cases = conformance.messageTypes.filter { it.startsWith("buf.validate.conformance.cases.") }
     File(output, "conformance.binpb").writeBytes(conformance.compile(cases).toByteArray())
 

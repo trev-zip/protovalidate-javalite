@@ -17,8 +17,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+/** Tests the rules' CEL: native checks are off, so every standard rule is compiled as CEL, as NativeRulesTest's aren't. */
 class RuleCompilerTest {
-    private val compiler = RuleCompiler(FileDescriptorSet.parseFrom(File(System.getProperty("protovalidate.fixtures")).readBytes()))
+    private val compiler =
+        RuleCompiler(FileDescriptorSet.parseFrom(File(System.getProperty("protovalidate.fixtures")).readBytes()), native = false)
 
     private fun compile(vararg names: String): CompiledRules = compiler.compile(names.map { "fixtures.$it" })
 

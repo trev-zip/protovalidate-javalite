@@ -168,6 +168,148 @@ message Value {
   bool ignore_if_zero = 6;
   // For an enum, the number of its first value, which is its zero value.
   int32 enum_zero = 7;
+  // The standard rules that the runtime checks natively instead of with CEL, which it checks before
+  // `rules`. Each fails exactly when the expression it replaces gives a violation.
+  repeated NativeRule native = 8;
+}
+
+// A standard rule, checked natively, with the ID, message and rule path of the CEL rule it replaces.
+message NativeRule {
+  string id = 1;
+  // The violation's message, which depends only on the rules' values, so the compiler works it out.
+  string message = 2;
+  buf.validate.FieldPath rule_path = 3;
+  oneof check {
+    // `const`: fails unless the value equals this one.
+    Scalar not_equal = 4;
+    // `in`: fails unless the value is one of these.
+    Scalars not_in = 5;
+    // `not_in`: fails if the value is one of these.
+    Scalars is_in = 6;
+    // `lt`, `lte`, `gt` and `gte`, alone or together.
+    Range range = 7;
+    // `finite`: fails on NaN and infinities.
+    bool not_finite = 8;
+    // Lengths and sizes.
+    Size size = 9;
+    // `prefix`, `suffix`, `contains` and `not_contains`, of a string or bytes.
+    Part part = 10;
+    // The `_empty` rules of the well-known formats: fails on an empty string or empty bytes.
+    bool empty = 11;
+    // A well-known string format.
+    Format format = 12;
+    // The IP and UUID rules of bytes: fails on bytes of none of these sizes, unless they are empty.
+    Sizes bytes_size = 13;
+    // `repeated.unique`: fails on a list with an element twice.
+    bool not_unique = 14;
+  }
+}
+
+// A rule's value: a number, bool, string or bytes, as CEL has it.
+message Scalar {
+  oneof kind {
+    int64 int = 1;
+    uint64 uint = 2;
+    double double = 3;
+    bool bool = 4;
+    string string = 5;
+    bytes bytes = 6;
+  }
+}
+
+message Scalars {
+  repeated Scalar values = 1;
+}
+
+// A numeric range rule: one of the expressions of `lt`, `lte`, `gt` and `gte`, which fails as `shape`
+// says, with the value of `gt` or `gte` as `lower` and of `lt` or `lte` as `upper`. NaN fails them all.
+message Range {
+  enum Shape {
+    SHAPE_UNSPECIFIED = 0;
+    SHAPE_LT = 1;
+    SHAPE_LTE = 2;
+    SHAPE_GT = 3;
+    SHAPE_GTE = 4;
+    SHAPE_GT_LT = 5;
+    SHAPE_GT_LT_EXCLUSIVE = 6;
+    SHAPE_GT_LTE = 7;
+    SHAPE_GT_LTE_EXCLUSIVE = 8;
+    SHAPE_GTE_LT = 9;
+    SHAPE_GTE_LT_EXCLUSIVE = 10;
+    SHAPE_GTE_LTE = 11;
+    SHAPE_GTE_LTE_EXCLUSIVE = 12;
+  }
+  Shape shape = 1;
+  Scalar lower = 2;
+  Scalar upper = 3;
+}
+
+// A size rule: fails when a size is not `limit` (`EXACT`), or is below (`MIN`) or above (`MAX`) it.
+message Size {
+  enum Measure {
+    MEASURE_UNSPECIFIED = 0;
+    // A string's code points, as CEL's `size` counts them.
+    MEASURE_CODE_POINTS = 1;
+    // A string's UTF-8 bytes.
+    MEASURE_UTF8_BYTES = 2;
+    // The bytes of bytes, the items of a list or the entries of a map.
+    MEASURE_COUNT = 3;
+  }
+  enum Bound {
+    BOUND_UNSPECIFIED = 0;
+    BOUND_EXACT = 1;
+    BOUND_MIN = 2;
+    BOUND_MAX = 3;
+  }
+  Measure measure = 1;
+  Bound bound = 2;
+  uint64 limit = 3;
+}
+
+// A prefix or substring rule.
+message Part {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    // Fails unless the value starts with `value`.
+    KIND_LACKS_PREFIX = 1;
+    // Fails unless the value ends with `value`.
+    KIND_LACKS_SUFFIX = 2;
+    // Fails unless the value contains `value`.
+    KIND_LACKS_PART = 3;
+    // Fails if the value contains `value`.
+    KIND_HAS_PART = 4;
+  }
+  Kind kind = 1;
+  // A string, for a string, or bytes.
+  Scalar value = 2;
+}
+
+// A well-known string format: fails on a string not in it, except an empty one when `empty_passes`.
+message Format {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_EMAIL = 1;
+    KIND_HOSTNAME = 2;
+    KIND_IP = 3;
+    KIND_IP_PREFIX = 4;
+    KIND_URI = 5;
+    KIND_URI_REF = 6;
+    KIND_ADDRESS = 7;
+    KIND_UUID = 8;
+    KIND_TUUID = 9;
+    KIND_ULID = 10;
+    KIND_HOST_AND_PORT = 11;
+  }
+  Kind kind = 1;
+  bool empty_passes = 2;
+  // For IPs and IP prefixes, 4 or 6, or 0 for either.
+  int64 version = 3;
+  // For IP prefixes, whether the host bits must be zero.
+  bool strict = 4;
+}
+
+message Sizes {
+  repeated int32 sizes = 1;
 }
 
 // An enum's `defined_only` rule.
