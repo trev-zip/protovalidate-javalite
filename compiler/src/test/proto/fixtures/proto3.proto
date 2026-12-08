@@ -4,13 +4,15 @@ package fixtures;
 
 import "buf/validate/validate.proto";
 import "fixtures/proto2.proto";
+import "google/protobuf/any.proto";
 import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
 import "google/protobuf/wrappers.proto";
 
 message Strings {
   string name = 1 [(buf.validate.field).string.min_len = 3];
   repeated string tags = 2 [(buf.validate.field).repeated.items = {
-    string: {min_len: 1}
+    string: {min_len: 2}
     ignore: IGNORE_IF_ZERO_VALUE
   }];
   map<string, int32> counts = 3 [
@@ -80,6 +82,16 @@ message Invalid {
 
 message ContainsInvalid {
   Invalid invalid = 1;
+}
+
+message Anys {
+  google.protobuf.Any allowed = 1 [(buf.validate.field).any = {in: ["type.googleapis.com/fixtures.Leaf"]}];
+  google.protobuf.Any blocked = 2 [(buf.validate.field).any = {not_in: ["type.googleapis.com/fixtures.Leaf"]}];
+  repeated google.protobuf.Any many = 3 [(buf.validate.field).repeated.items.any = {in: ["type.googleapis.com/fixtures.Leaf"]}];
+}
+
+message Times {
+  google.protobuf.Timestamp when = 1 [(buf.validate.field).timestamp.lt_now = true];
 }
 
 message Required {

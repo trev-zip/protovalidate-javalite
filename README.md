@@ -52,6 +52,27 @@ plugins:
 
 The plugin runs on Java 17 or later. `protovalidate-javalite-compiler` is the library it runs, for generators that compile the rules themselves.
 
+The runtime checks a message against the rules of its type, given the type's full name and the message, as a `MessageLite` or as its encoding:
+
+```kotlin
+val validator = Validator.fromEncoded(listOf(UserValidationRules.encoded(), OrderValidationRules.encoded()))
+
+try {
+    validator.validate("acme.user.v1.User", user)
+} catch (e: ValidationError) {
+    e.violations // buf.validate.Violation: field path, rule path, rule ID, message and for_key
+    e.toViolations() // buf.validate.Violations, for a status's details
+} catch (e: CompilationError) {
+    // the type's rules can't be used: they are wrong, or the type is unknown
+} catch (e: RuntimeError) {
+    // the message can't be decoded, a string that must be valid UTF-8 isn't, or a rule can't be evaluated
+}
+```
+
+A `Validator` is thread-safe and meant to be shared. `validator.compile(typeName)` plans a type's rules ahead of time, and says whether it has any (`hasRules`). A type without rules is not decoded, apart from checking its strings for valid UTF-8.
+
+Rules that call protovalidate's library functions (`isEmail`, `isIp` and so on), and user rules that call `format()` on `this`, can't be compiled by the runtime yet.
+
 ## design
 
 protovalidate-javalite is still being built, following [#1](https://trev.zip/llc/protovalidate-javalite/issues/1). This is the design it follows.
@@ -60,6 +81,7 @@ protovalidate-javalite is still being built, following [#1](https://trev.zip/llc
 - **format**: [`compiled.proto`](proto/zip/trev/llc/protovalidatejavalite/compiled/compiled.proto)'s `CompiledRules`, a versioned protobuf message. For each message type it lists the message, oneof and field rules, and each CEL rule as a type-checked `cel.expr.CheckedExpr` whose only variables are `this` and `now`. It also lists the type's strings that must be valid UTF-8. Types refer to each other by index. The runtime rejects rules of another format version, so `compiler` and `runtime` come from the same release
 - **shipping**: `runtime` takes an encoded `CompiledRules`, and doesn't care where it comes from. A protoc plugin, `protoc-gen-protovalidate-javalite`, is to write it into a Java source that embeds it, which works with protobuf-gradle-plugin, `buf generate` and plain protoc. TrevRPC's generator can call `compiler` directly
 - **CEL**: `compiler` reads each rule's expression from the descriptors, as protovalidate-go does: the standard rules' from `validate.proto`'s predefined-rule options, and predefined rules' from their extensions'. It type-checks them with protovalidate's declarations, then folds the `rules` and `rule` variables into the rule values and evaluates whatever is then constant. That evaluates the standard rules' message templates, so their `format()` calls are gone, and it drops the rules that can then never fail, such as `gt`'s expressions for `lt` when no `lt` is set. For protovalidate's conformance cases, that leaves 781 of 1565 rules, and 18 calls to `format()`
+- **evaluation**: the runtime follows a compiled type over the message's bytes, as protovalidate-swift's evaluator does. It indexes each message's fields in one pass, decodes the ones a rule reads into CEL values (a duration or timestamp as its `java.time` value, a wrapper as the value it wraps, other messages as their encoding), and runs each rule's CEL program on cel-java's lite runtime, with `this` the value and `now` the time of the validation. Violations come in field declaration order, with their field paths subscripted by list index or map key, and their rule paths, rule IDs and messages as protovalidate-java reports them. `required`, oneofs, defined enum values and `Any` type URLs follow protovalidate-go's evaluators. Groups are skipped, and rules on `google.protobuf.Struct`, `Value` and `ListValue` aren't supported yet
 - **encoded messages**: messages are read from their encoding, so that bytes and `MessageLite`s, which are encoded once, take the same path. CEL reads fields by number: `compiler` rewrites each field selection with cel-java's `SelectOptimizer`, which puts the field numbers and types in the expression, and the lite runtime selects them from the encoding without descriptors. cel-java 0.15.0 doesn't publish that optimizer, so `compiler` has a copy of its source, kept at the cel-java version that `runtime` uses. As in protovalidate-swift, every string that must be valid UTF-8 is checked, read by a rule or not, since protobuf's own runtimes refuse to parse a message where one isn't
 
 ## contributing
