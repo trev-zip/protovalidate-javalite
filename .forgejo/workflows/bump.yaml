@@ -14,8 +14,9 @@ on:
           - "true"
           - "false"
 
+# Its own group: sharing one with release would cancel the release that a bump's tag queues.
 concurrency:
-  group: release
+  group: bump
   cancel-in-progress: false
 
 # yaml-language-server-disable is not allowed

@@ -1,12 +1,14 @@
 name: release
 
+# The version tag that bumper pushes: flake-release releases the default package, whose version is
+# the tag's, and publishes the Gradle build's artifacts to the Forgejo Maven registry.
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
 
+# A shared group would cancel a release queued behind another.
 concurrency:
-  group: release
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 # yaml-language-server-disable is not allowed
@@ -26,10 +28,13 @@ jobs:
           fetch_depth: 0
           shell: release
 
+      # The default package's src has the root build.gradle.kts, whose publications (compiler,
+      # runtime and protoc-plugin) flake-release publishes with publishAllPublicationsToFlakeReleaseRepository.
       - name: Release to Forgejo
         run: flake-release
         env:
           GIT_TOKEN: ${{ secrets.DOCTOR_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
           PACKAGE_REGISTRY_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          DELETE_OLD_RELEASE_ARTIFACTS: 2
           PACKAGES: packages.x86_64-linux.default

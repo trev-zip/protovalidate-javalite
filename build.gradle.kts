@@ -35,6 +35,20 @@ val javaOutOptions =
         "runtime" to "lite",
     )
 
+/** What each published artifact is, for its POM. */
+val descriptions =
+    mapOf(
+        "compiler" to "Compiles buf.validate rules where code is generated, for protovalidate-javalite's runtime",
+        "runtime" to "protovalidate for protobuf-javalite: checks messages against their compiled buf.validate rules",
+        "protoc-plugin" to "protoc-gen-protovalidate-javalite, which compiles each .proto file's buf.validate rules into a Java class",
+    )
+
+/**
+ * protovalidate-javalite's license, and the Apache 2.0 license of the code it copies from protovalidate-java and
+ * cel-java, and ports from protovalidate-java, which the published jars hold in META-INF.
+ */
+val licenseFiles = files("LICENSE", "LICENSES/Apache-2.0.txt")
+
 subprojects {
     group = rootProject.group
     version = rootProject.version
@@ -104,11 +118,40 @@ subprojects {
     }
 
     pluginManager.withPlugin("maven-publish") {
+        extensions.configure<JavaPluginExtension> {
+            withSourcesJar()
+        }
+        tasks.withType<Jar>().configureEach {
+            from(licenseFiles) {
+                into("META-INF")
+                rename("Apache-2.0.txt", "LICENSE-Apache-2.0.txt")
+            }
+        }
         extensions.configure<PublishingExtension> {
             publications {
                 create<MavenPublication>("maven") {
                     artifactId = "protovalidate-javalite-${project.name}"
                     from(components["java"])
+                    pom {
+                        name.set("protovalidate-javalite-${project.name}")
+                        description.set(descriptions.getValue(project.name))
+                        url.set("https://trev.zip/llc/protovalidate-javalite")
+                        licenses {
+                            license {
+                                name.set("MIT")
+                                url.set("https://trev.zip/llc/protovalidate-javalite/src/branch/main/LICENSE")
+                            }
+                            license {
+                                name.set("Apache-2.0")
+                                url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                                comments.set("the code copied from protovalidate-java and cel-java, and ported from protovalidate-java")
+                            }
+                        }
+                        scm {
+                            url.set("https://trev.zip/llc/protovalidate-javalite")
+                            connection.set("scm:git:https://trev.zip/llc/protovalidate-javalite.git")
+                        }
+                    }
                 }
             }
         }

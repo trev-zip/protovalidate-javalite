@@ -1,0 +1,11 @@
+#:schema https://trev.zip/llc/bumper/raw/branch/main/bumper.schema.json
+
+# Breaking changes (`feat!:`, a `BREAKING CHANGE:` footer) bump the minor version like any other
+# `feat`, so the artifacts don't reach 1.0 on their own; until then a minor release may break.
+breaking-changes = false
+
+# Speed-ups are worth releasing.
+patch-types = ["fix", "perf"]
+
+# bench/go is a Go module, which would release with its own tag. The benchmarks aren't released.
+ignore-directories = ["bench"]

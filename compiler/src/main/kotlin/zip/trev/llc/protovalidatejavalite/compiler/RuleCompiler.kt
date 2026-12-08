@@ -42,7 +42,7 @@ import build.buf.validate.Rule as RuleProto
  *
  * Rules that can't be compiled don't fail compilation. Their type's [MessageType.getCompilationError]
  * says why, and so does that of every type that contains it, and the runtime reports a
- * CompilationError when it validates a message of such a type. [errors] lists them.
+ * CompilationError when it validates a message of such a type.
  */
 public class RuleCompiler
     @JvmOverloads

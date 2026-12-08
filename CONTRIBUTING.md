@@ -79,4 +79,4 @@ with [bumper](https://trev.zip/llc/bumper):
 bumper
 ```
 
-releases are automatically created for [significant](https://www.conventionalcommits.org/en/v1.0.0/#summary) changes
+releases are automatically created for [significant](https://www.conventionalcommits.org/en/v1.0.0/#summary) changes (`feat`, `fix` and `perf`), with one version for the three artifacts, set in `build.gradle.kts` and `flake.nix`. bumper's tag (`v0.1.0`) triggers the release workflow, where [flake-release](https://trev.zip/llc/flake-release) builds the package and publishes `protovalidate-javalite-compiler`, `-runtime` and `-protoc-plugin` to the Forgejo Maven registry. until 1.0, breaking changes bump the minor version (see `bumper.toml`)
