@@ -17,6 +17,7 @@ import dev.cel.common.ast.CelExpr.ExprKind.Kind
 import dev.cel.common.ast.CelMutableExpr
 import dev.cel.common.ast.CelMutableExpr.CelMutableCall
 import dev.cel.common.ast.CelMutableExpr.CelMutableList
+import dev.cel.common.ast.CelMutableExpr.CelMutableSelect
 import dev.cel.common.ast.CelMutableExpr.CelMutableStruct
 import dev.cel.common.types.CelType
 import dev.cel.common.types.SimpleType
@@ -94,6 +95,7 @@ internal class ExpressionCompiler(
         try {
             val parsed = CelMutableAst.fromCelAst(environment.cel.parse(expression).ast)
             if (rules != null) Folding(parsed, rules, rule).fold()
+            resolveGetField(parsed.expr())
             var checked = environment.cel.check(parsed.toParsedAst()).ast
             val resultKind = checked.resultType.kind()
             if (checked.resultType != SimpleType.BOOL && checked.resultType != SimpleType.STRING &&
@@ -149,6 +151,23 @@ internal class ExpressionCompiler(
             changed = true
         }
         return if (changed) cel.check(mutable.toParsedAst()).ast else ast
+    }
+
+    /**
+     * Rewrites `getField(x, 'f')`, which protovalidate's rules use for fields named after CEL's reserved
+     * words, into the selection `x.f`, which the checker checks and [SelectOptimizer] turns into a field
+     * number, as the lite runtime has no field names.
+     */
+    private fun resolveGetField(root: CelMutableExpr) {
+        forEachNode(root) { node ->
+            if (node.kind != Kind.CALL) return@forEachNode
+            val call = node.call()
+            val args = call.args()
+            if (call.function() != "getField" || call.target().isPresent || args.size != 2) return@forEachNode
+            val name =
+                args[1].takeIf { it.kind == Kind.CONSTANT && it.constant().kind == CelConstant.Kind.STRING_VALUE } ?: return@forEachNode
+            node.setSelect(CelMutableSelect.create(args[0], name.constant().stringValue()))
+        }
     }
 
     /** Whether an expression is a constant that passes: true, or the empty string. */

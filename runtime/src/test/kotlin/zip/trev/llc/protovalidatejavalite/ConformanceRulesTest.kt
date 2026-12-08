@@ -4,7 +4,9 @@ import dev.cel.common.CelProtoAbstractSyntaxTree
 import dev.cel.common.values.ProtoMessageLiteValueProvider
 import dev.cel.runtime.CelLiteRuntimeFactory
 import dev.cel.runtime.CelStandardFunctions
+import zip.trev.llc.protovalidatejavalite.cel.CelStringRuntimeLibrary
 import zip.trev.llc.protovalidatejavalite.compiled.CompiledRules
+import zip.trev.llc.protovalidatejavalite.library.CustomOverload
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,6 +20,8 @@ class ConformanceRulesTest {
         CelLiteRuntimeFactory
             .newLiteRuntimeBuilder()
             .setStandardFunctions(CelStandardFunctions.ALL_STANDARD_FUNCTIONS)
+            .addFunctionBindings(CustomOverload.create())
+            .addLibraries(CelStringRuntimeLibrary.strings())
             .setValueProvider(ProtoMessageLiteValueProvider.newInstance())
             .build()
 
@@ -33,41 +37,10 @@ class ConformanceRulesTest {
         assertTrue(all.size > 500, "${all.size} rules")
         val unplanned =
             all.mapNotNull { (type, rule) ->
-                val error =
-                    runCatching {
-                        runtime.createProgram(
-                            CelProtoAbstractSyntaxTree.fromCheckedExpr(rule.checked).ast,
-                        )
-                    }.exceptionOrNull()
-                val function = error?.message?.let { UNBOUND.find(it)?.groupValues?.get(1) }
-                when {
-                    error == null -> null
-
-                    // The runtime doesn't bind these yet.
-                    function in PROTOVALIDATE_FUNCTIONS -> null
-
-                    else -> "$type ${rule.id}: ${error.message}"
-                }
+                runCatching { runtime.createProgram(CelProtoAbstractSyntaxTree.fromCheckedExpr(rule.checked).ast) }
+                    .exceptionOrNull()
+                    ?.let { "$type ${rule.id}: ${it.message}" }
             }
         assertEquals(emptyList(), unplanned)
-    }
-
-    private companion object {
-        val UNBOUND = Regex("No matching overload for function '([^']+)'")
-
-        val PROTOVALIDATE_FUNCTIONS =
-            setOf(
-                "format",
-                "isEmail",
-                "isHostAndPort",
-                "isHostname",
-                "isInf",
-                "isIp",
-                "isIpPrefix",
-                "isNan",
-                "isUri",
-                "isUriRef",
-                "unique",
-            )
     }
 }
