@@ -11,4 +11,4 @@ dependencyResolutionManagement {
 // from descriptors and type-checks them. runtime runs on Android with protobuf-javalite: it evaluates
 // what compiler produced. protoc-plugin is protoc-gen-protovalidate-javalite, which runs compiler on the
 // files protoc generates code for, and embeds its output in Java classes.
-include("compiler", "protoc-plugin", "runtime")
+include("compiler", "conformance", "protoc-plugin", "runtime")

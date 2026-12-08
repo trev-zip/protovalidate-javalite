@@ -59,6 +59,8 @@
 
               # protobuf, for the buf.validate classes
               protobuf
+              # protovalidate's conformance harness, which gradle check runs
+              self.packages.${system}.protovalidate-conformance
 
               vscode-json-languageserver # json
               yaml-language-server # yaml
@@ -127,7 +129,8 @@
             script = ''
               export PROTOVALIDATE=${protovalidate}
               export CEL_SPEC=${cel-spec}
-              gradle jar executableJar check resolveAndLockAll --write-locks
+              # the conformance suite resolves nothing that check doesn't
+              gradle jar executableJar check resolveAndLockAll --write-locks -x :conformance:conformance
               update_script=$(nix build .#default.mitmCache.updateScript --no-link --print-out-paths)
               USE_BWRAP=0 "$update_script"
             '';
@@ -136,6 +139,22 @@
 
         # nix build [#...]
         packages = {
+          # protovalidate's conformance harness, which runs the conformance executor
+          # (conformance/) against every case
+          protovalidate-conformance = pkgs.buildGoModule {
+            pname = "protovalidate-conformance";
+            version = "0-unstable";
+            src = protovalidate;
+            modRoot = "tools";
+            subPackages = [ "protovalidate-conformance" ];
+            vendorHash = "sha256-QCreCE7oEkZDI8mlTbOXyh5IdM/ttiEo6UIisrh+h3U=";
+            # The repository is a Go workspace of the one module.
+            env.GOWORK = "off";
+            # The harness's own tests need an executor.
+            doCheck = false;
+            meta.mainProgram = "protovalidate-conformance";
+          };
+
           default = pkgs.stdenv.mkDerivation (
             final: with pkgs.lib; {
               pname = "protovalidate-javalite";
@@ -150,6 +169,7 @@
                   ./settings.gradle.kts
                   ./LICENSE
                   ./compiler
+                  ./conformance
                   ./proto
                   ./protoc-plugin
                   ./runtime
@@ -161,6 +181,8 @@
                 jdk25
                 protobuf
                 makeWrapper
+                # gradle check runs protovalidate's conformance suite with it
+                self.packages.${system}.protovalidate-conformance
               ];
 
               env = {
@@ -175,7 +197,7 @@
               __darwinAllowLocalNetworking = true;
 
               gradleBuildTask = "jar executableJar";
-              gradleUpdateTask = "jar executableJar check";
+              gradleUpdateTask = "jar executableJar check -x :conformance:conformance";
               gradleCheckTask = "check";
               doCheck = true;
 

@@ -305,8 +305,8 @@ internal class Evaluation(
         field: Field,
     ): Read {
         val value = field.value
-        if (field.type == Type.TYPE_MESSAGE) {
-            val bytes = index.merged(number)
+        if (field.type == Type.TYPE_MESSAGE || field.type == Type.TYPE_GROUP) {
+            val bytes = index.merged(number, wireTypeOf(field.type))
             return Read(bytes != null, messageValue(bytes ?: ByteString.EMPTY, value.typeName))
         }
         val i = index.find(number, wireTypeOf(field.type))
@@ -328,6 +328,10 @@ internal class Evaluation(
                 val wireType = index.wireType(i)
                 when {
                     wireType == WIRE_LEN && type == Type.TYPE_MESSAGE -> {
+                        items += messageValue(index.slice(i), field.items.typeName)
+                    }
+
+                    wireType == WIRE_START_GROUP && type == Type.TYPE_GROUP -> {
                         items += messageValue(index.slice(i), field.items.typeName)
                     }
 

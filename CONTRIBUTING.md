@@ -49,6 +49,8 @@ gradle check
 ktlint
 ```
 
+`gradle check` runs protovalidate's conformance suite with `protovalidate-conformance`, which the dev shell provides. `gradle :conformance:conformance` runs only the suite.
+
 ### build
 
 ```sh
