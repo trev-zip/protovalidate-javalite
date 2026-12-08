@@ -159,9 +159,10 @@ class CompiledType internal constructor(
     fun validate(message: MessageLite) = validate(message.toByteString())
 
     private fun validate(bytes: ByteString) {
-        checkUtf8(universe, index, bytes)
+        val indexes = Indexes()
+        checkUtf8(universe, index, bytes, indexes)
         if (!type.hasRules) return
-        val violations = Evaluation(universe, failFast).validate(index, bytes)
+        val violations = Evaluation(universe, failFast, indexes).validate(index, bytes)
         if (violations.isNotEmpty()) throw ValidationError(violations)
     }
 }

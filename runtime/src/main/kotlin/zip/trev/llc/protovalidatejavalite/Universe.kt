@@ -1,5 +1,6 @@
 package zip.trev.llc.protovalidatejavalite
 
+import com.google.protobuf.ByteString
 import dev.cel.common.CelOptions
 import dev.cel.common.CelProtoAbstractSyntaxTree
 import dev.cel.common.values.ProtoMessageLiteValueProvider
@@ -10,6 +11,7 @@ import dev.cel.runtime.Program
 import zip.trev.llc.protovalidatejavalite.cel.CelStringRuntimeLibrary
 import zip.trev.llc.protovalidatejavalite.compiled.CompiledRules
 import zip.trev.llc.protovalidatejavalite.compiled.MessageType
+import zip.trev.llc.protovalidatejavalite.compiled.NativeRule
 import zip.trev.llc.protovalidatejavalite.compiled.Rule
 import zip.trev.llc.protovalidatejavalite.library.CustomOverload
 import java.util.IdentityHashMap
@@ -35,7 +37,7 @@ internal class Universe(
             types.forEachIndexed { i, type -> if (type.javaClass.isNotEmpty()) map.putIfAbsent(type.javaClass, i) }
         }
 
-    private val programs = AtomicReferenceArray<IdentityHashMap<Rule, Program>>(types.size)
+    private val programs = AtomicReferenceArray<Plan>(types.size)
     private val planned = BooleanArray(types.size)
 
     init {
@@ -47,8 +49,8 @@ internal class Universe(
         }
     }
 
-    /** The programs of the rules of type [typeIndex], once [plan] has planned it. */
-    fun programsOf(typeIndex: Int): IdentityHashMap<Rule, Program> = programs.get(typeIndex)
+    /** The plan of the rules of type [typeIndex], once [plan] has planned it. */
+    fun programsOf(typeIndex: Int): Plan = programs.get(typeIndex)
 
     /**
      * Plans the programs of the rules of type [root], and of the types its values lead to, and throws a
@@ -78,8 +80,9 @@ internal class Universe(
             listOf(field.value, field.items, field.keys, field.values).filter { it.hasMessageType() }.map { it.messageType }
         }
 
-    private fun planRules(type: MessageType): IdentityHashMap<Rule, Program> {
+    private fun planRules(type: MessageType): Plan {
         val planned = IdentityHashMap<Rule, Program>()
+        val natives = IdentityHashMap<NativeRule, NativeCheck>()
 
         fun add(rule: Rule) {
             planned[rule] =
@@ -91,9 +94,12 @@ internal class Universe(
         }
         type.rulesList.forEach(::add)
         for (field in type.fieldsList) {
-            listOf(field.value, field.items, field.keys, field.values).forEach { value -> value.rulesList.forEach(::add) }
+            for (value in listOf(field.value, field.items, field.keys, field.values)) {
+                value.rulesList.forEach(::add)
+                value.nativeList.forEach { natives[it] = NativeCheck.of(it) }
+            }
         }
-        return planned
+        return Plan(planned, natives)
     }
 
     private companion object {
@@ -111,4 +117,20 @@ internal class Universe(
                 .setValueProvider(ProtoMessageLiteValueProvider.newInstance())
                 .build()
     }
+}
+
+/** The planned rules of a type: the CEL programs of its rules, and the checks of its native rules. */
+internal class Plan(
+    val programs: IdentityHashMap<Rule, Program>,
+    val natives: IdentityHashMap<NativeRule, NativeCheck>,
+)
+
+/**
+ * The wire indexes of the messages of one validation, by their bytes, so that the UTF-8 check and the
+ * evaluation, which reach a message through the same parent index, read it once.
+ */
+internal class Indexes {
+    private val indexes = IdentityHashMap<ByteString, WireIndex>()
+
+    fun of(bytes: ByteString): WireIndex = indexes.getOrPut(bytes) { WireIndex(bytes) }
 }

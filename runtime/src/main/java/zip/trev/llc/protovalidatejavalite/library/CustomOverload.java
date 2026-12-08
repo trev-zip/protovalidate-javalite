@@ -16,7 +16,8 @@
 // src/main/java/build/buf/protovalidate/CustomOverload.java into this package, public, without the
 // getField binding, which the compiler resolves to a field selection, and without the matches bindings,
 // as the lite runtime's own matches runs on RE2J and compiles constant patterns once. isHostname measures
-// the 253-character limit without the optional trailing dot, as protovalidate-go's does.
+// the 253-character limit without the optional trailing dot, as protovalidate-go's does. The checks
+// that the runtime's native rules call are public.
 
 package zip.trev.llc.protovalidatejavalite.library;
 
@@ -346,7 +347,7 @@ public final class CustomOverload {
    * <p>The port is separated by a colon. It must be non-empty, with a decimal number in the range
    * of 0-65535, inclusive.
    */
-  static boolean isHostAndPort(String str, boolean portRequired) {
+  public static boolean isHostAndPort(String str, boolean portRequired) {
     if (str.isEmpty()) {
       return false;
     }
@@ -408,7 +409,7 @@ public final class CustomOverload {
    * @param list The input list to check for uniqueness.
    * @return {@code true} if the list contains unique scalar values, {@code false} otherwise.
    */
-  static boolean uniqueList(List<?> list) {
+  public static boolean uniqueList(List<?> list) {
     long size = list.size();
     if (size == 0) {
       return true;
@@ -454,7 +455,7 @@ public final class CustomOverload {
    * @param addr The input string to validate as an email address.
    * @return {@code true} if the input string is a valid email address, {@code false} otherwise.
    */
-  static boolean isEmail(String addr) {
+  public static boolean isEmail(String addr) {
     return EMAIL_REGEX.matcher(addr).matches();
   }
 
@@ -472,7 +473,7 @@ public final class CustomOverload {
    *   <li>The name can be 253 characters at most, excluding the optional trailing dot.
    * </ul>
    */
-  static boolean isHostname(String val) {
+  public static boolean isHostname(String val) {
     String str;
     if (val.endsWith(".")) {
       str = val.substring(0, val.length() - 1);
@@ -528,7 +529,7 @@ public final class CustomOverload {
    * <p>Both formats are well-defined in the internet standard RFC 3986. Zone identifiers for IPv6
    * addresses (for example "fe80::a%en1") are supported.
    */
-  static boolean isIp(String addr, long ver) {
+  public static boolean isIp(String addr, long ver) {
     if (ver == 6L) {
       return new Ipv6(addr).address();
     } else if (ver == 4L) {
@@ -546,7 +547,7 @@ public final class CustomOverload {
    * <p>URI is defined in the internet standard RFC 3986. Zone Identifiers in IPv6 address literals
    * are supported (RFC 6874).
    */
-  static boolean isUri(String str) {
+  public static boolean isUri(String str) {
     return new Uri(str).uri();
   }
 
@@ -558,7 +559,7 @@ public final class CustomOverload {
    * <p>URI, URI Reference, and Relative Reference are defined in the internet standard RFC 3986.
    * Zone Identifiers in IPv6 address literals are supported (RFC 6874).
    */
-  static boolean isUriRef(String str) {
+  public static boolean isUriRef(String str) {
     return new Uri(str).uriReference();
   }
 
@@ -579,7 +580,7 @@ public final class CustomOverload {
    * <p>The same principle applies to IPv4 addresses. "192.168.1.0/24" designates the first 24 bits
    * of the 32-bit IPv4 as the network prefix.
    */
-  static boolean isIpPrefix(String str, long version, boolean strict) {
+  public static boolean isIpPrefix(String str, long version, boolean strict) {
     if (version == 6L) {
       Ipv6 ip = new Ipv6(str);
       return ip.addressPrefix() && (!strict || ip.isPrefixOnly());

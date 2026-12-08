@@ -6,9 +6,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Compiles every message type of protovalidate's conformance cases. */
+/** Compiles every message type of protovalidate's conformance cases, as CEL, without native checks. */
 class ConformanceCorpusTest {
-    private val compiler = RuleCompiler(FileDescriptorSet.parseFrom(File(System.getProperty("protovalidate.conformance")).readBytes()))
+    private val compiler =
+        RuleCompiler(FileDescriptorSet.parseFrom(File(System.getProperty("protovalidate.conformance")).readBytes()), native = false)
     private val rules = compiler.compile(compiler.messageTypes.filter { it.startsWith(PACKAGE) })
 
     @Test

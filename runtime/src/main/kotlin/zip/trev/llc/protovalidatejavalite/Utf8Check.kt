@@ -15,12 +15,13 @@ internal fun checkUtf8(
     universe: Universe,
     typeIndex: Int,
     bytes: ByteString,
+    indexes: Indexes,
     depth: Int = 0,
 ) {
     val type = universe.types[typeIndex]
     if (type.utf8Count == 0) return
     if (depth > MAX_DEPTH) throw RuntimeError("message nesting is too deep")
-    val index = WireIndex(bytes)
+    val index = indexes.of(bytes)
     for (field in type.utf8List) {
         index.forEach(field.number) { i ->
             if (index.wireType(i) != if (field.type == Type.TYPE_GROUP) WIRE_START_GROUP else WIRE_LEN) return@forEach
@@ -30,7 +31,7 @@ internal fun checkUtf8(
                 }
 
                 else -> {
-                    checkUtf8(universe, field.messageType, index.slice(i), depth + 1)
+                    checkUtf8(universe, field.messageType, index.slice(i), indexes, depth + 1)
                 }
             }
         }
