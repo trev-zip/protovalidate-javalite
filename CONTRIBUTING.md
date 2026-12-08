@@ -16,6 +16,14 @@ with [direnv](https://direnv.net/):
 direnv allow
 ```
 
+### dependencies
+
+the build generates the `buf.validate` classes with protoc from [protovalidate](https://github.com/bufbuild/protovalidate), which the dev shell puts in `PROTOVALIDATE`. after changing gradle dependencies, update `*/gradle.lockfile` and `deps.json`:
+
+```sh
+nix run .#update-deps
+```
+
 ### format
 
 ```sh
@@ -34,10 +42,10 @@ ktlint --format
 nix flake check
 ```
 
-with [gradle](https://gradle.org/) and [ktlint](https://pinterest.github.io/ktlint/):
+with [gradle](https://gradle.org/), [protoc](https://protobuf.dev/) and [ktlint](https://pinterest.github.io/ktlint/):
 
 ```sh
-gradle test
+gradle check
 ktlint
 ```
 
@@ -47,7 +55,7 @@ ktlint
 nix build
 ```
 
-with [gradle](https://gradle.org/):
+with [gradle](https://gradle.org/) and [protoc](https://protobuf.dev/):
 
 ```sh
 gradle jar

@@ -18,12 +18,18 @@
       inputs.systems.follows = "systems";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # protovalidate's rules, whose buf.validate classes the build generates
+    protovalidate = {
+      url = "github:bufbuild/protovalidate";
+      flake = false;
+    };
   };
 
   outputs =
     {
       self,
       trevpkgs,
+      protovalidate,
       ...
     }:
     trevpkgs.libs.mkFlake (
@@ -33,12 +39,17 @@
         devShells = {
           default = pkgs.mkShell {
             shellHook = pkgs.trev.shellhook.ref;
+            # generateProto reads buf/validate/validate.proto from here
+            env.PROTOVALIDATE = "${protovalidate}";
             packages = with pkgs; [
               # kotlin
               gradle_9
               jdk25
               trev.kotlin-lsp
               ktlint
+
+              # protobuf, for the buf.validate classes
+              protobuf
 
               vscode-json-languageserver # json
               yaml-language-server # yaml
@@ -62,17 +73,21 @@
           };
 
           release = pkgs.mkShell {
+            env.PROTOVALIDATE = "${protovalidate}";
             packages = with pkgs; [
               trev.flake-release
               gradle_9
               jdk25
+              protobuf
             ];
           };
 
           update = pkgs.mkShell {
+            env.PROTOVALIDATE = "${protovalidate}";
             packages = with pkgs; [
               gradle_9
               jdk25
+              protobuf
               trev.renovate
             ];
           };
@@ -92,9 +107,11 @@
             packages = with pkgs; [
               gradle_9
               jdk25
+              protobuf
             ];
             script = ''
-              gradle jar test --write-locks
+              export PROTOVALIDATE=${protovalidate}
+              gradle jar check resolveAndLockAll --write-locks
               update_script=$(nix build .#default.mitmCache.updateScript --no-link --print-out-paths)
               USE_BWRAP=0 "$update_script"
             '';
@@ -113,18 +130,21 @@
                 fileset = fileset.unions [
                   ./build.gradle.kts
                   ./deps.json
-                  ./gradle.lockfile
                   ./gradle.properties
                   ./settings.gradle.kts
                   ./LICENSE
-                  ./src
+                  ./compiler
+                  ./runtime
                 ];
               };
 
               nativeBuildInputs = with pkgs; [
                 gradle_9
                 jdk25
+                protobuf
               ];
+
+              env.PROTOVALIDATE = "${protovalidate}";
 
               mitmCache = pkgs.gradle_9.fetchDeps {
                 pkg = final.finalPackage;
@@ -133,15 +153,15 @@
               __darwinAllowLocalNetworking = true;
 
               gradleBuildTask = "jar";
-              gradleUpdateTask = "jar test";
-              gradleCheckTask = "test";
+              gradleUpdateTask = "jar check";
+              gradleCheckTask = "check";
               doCheck = true;
 
               installPhase = ''
                 runHook preInstall
 
                 mkdir -p "$out/share/java"
-                cp build/libs/*.jar "$out/share/java"
+                cp compiler/build/libs/*.jar runtime/build/libs/*.jar "$out/share/java"
 
                 runHook postInstall
               '';
@@ -181,7 +201,7 @@
               ktlint
             ];
             script = ''
-              ktlint --relative . "src/**/*.kt" "*.gradle.kts"
+              ktlint --relative . "**/src/**/*.kt" "**/*.gradle.kts"
             '';
           };
 
