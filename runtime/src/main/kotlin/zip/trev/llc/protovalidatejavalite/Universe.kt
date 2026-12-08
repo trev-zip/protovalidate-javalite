@@ -27,6 +27,12 @@ internal class Universe(
     val indexes: Map<String, Int> =
         HashMap<String, Int>().also { map -> types.forEachIndexed { i, type -> map.putIfAbsent(type.name, i) } }
 
+    /** The types with Java classes, by the classes' binary names. */
+    val classes: Map<String, Int> =
+        HashMap<String, Int>().also { map ->
+            types.forEachIndexed { i, type -> if (type.javaClass.isNotEmpty()) map.putIfAbsent(type.javaClass, i) }
+        }
+
     private val programs = AtomicReferenceArray<IdentityHashMap<Rule, Program>>(types.size)
     private val planned = BooleanArray(types.size)
 

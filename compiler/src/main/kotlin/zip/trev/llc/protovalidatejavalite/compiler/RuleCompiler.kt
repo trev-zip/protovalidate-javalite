@@ -415,6 +415,7 @@ public class RuleCompiler(
             val descriptor = queue.removeFirst()
             val name = descriptor.fullName
             val type = MessageType.newBuilder().setName(name).setHasRules(hasRules[name] == true)
+            JavaNames.binaryName(descriptor)?.let { type.javaClass = it }
             val info = types[name]
             val error = errors[name]
             if (error != null) {

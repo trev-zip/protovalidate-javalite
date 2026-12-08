@@ -1,0 +1,10 @@
+syntax = "proto3";
+
+package fixtures.naming;
+
+import "buf/validate/validate.proto";
+
+// It shares the file's name, so the file's class is ConflictOuterClass.
+message Conflict {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}
