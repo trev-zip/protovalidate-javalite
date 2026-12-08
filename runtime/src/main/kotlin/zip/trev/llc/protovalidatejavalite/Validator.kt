@@ -27,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class Validator
     @JvmOverloads
+    @Throws(CompilationError::class)
     constructor(
         rules: List<CompiledRules>,
         private val failFast: Boolean = false,
@@ -52,6 +53,7 @@ class Validator
          *
          * @throws CompilationError if the type is unknown, or its rules, or those of a type it holds, can't be used.
          */
+        @Throws(CompilationError::class)
         fun compile(typeName: String): CompiledType {
             compiled[typeName]?.let { return it }
             val (universe, index) = types[typeName] ?: throw CompilationError("unknown message type: $typeName")
@@ -65,6 +67,7 @@ class Validator
          *
          * @throws CompilationError if no rules were compiled for the class's type, or they can't be used.
          */
+        @Throws(CompilationError::class)
         fun compile(messageClass: Class<out MessageLite>): CompiledType {
             val typeName =
                 classes[messageClass.name]
@@ -78,6 +81,7 @@ class Validator
          * Checks [message], whose type is found by its class, and returns normally if it follows its rules; see
          * [validate].
          */
+        @Throws(ValidationError::class, CompilationError::class, RuntimeError::class)
         fun validate(message: MessageLite) = compile(message.javaClass).validate(message)
 
         /**
@@ -87,12 +91,14 @@ class Validator
          * @throws CompilationError if the type's rules can't be used.
          * @throws RuntimeError if the message can't be decoded, a string that must be valid UTF-8 isn't, or a rule can't be evaluated.
          */
+        @Throws(ValidationError::class, CompilationError::class, RuntimeError::class)
         fun validate(
             typeName: String,
             encoded: ByteArray,
         ) = compile(typeName).validate(encoded)
 
         /** Checks [message], of the type [typeName], by encoding it; see [validate]. */
+        @Throws(ValidationError::class, CompilationError::class, RuntimeError::class)
         fun validate(
             typeName: String,
             message: MessageLite,
@@ -102,6 +108,7 @@ class Validator
             /** A validator for the encoded [CompiledRules] that each generated rules class's `encoded()` returns. */
             @JvmStatic
             @JvmOverloads
+            @Throws(CompilationError::class)
             fun fromEncoded(
                 encoded: List<ByteArray>,
                 failFast: Boolean = false,
@@ -119,6 +126,7 @@ class Validator
 
             /** A validator for one encoded [CompiledRules]. */
             @JvmStatic
+            @Throws(CompilationError::class)
             fun fromEncoded(encoded: ByteArray): Validator = fromEncoded(listOf(encoded))
         }
     }
@@ -153,9 +161,11 @@ class CompiledType internal constructor(
      * @throws CompilationError if the type's rules can't be used.
      * @throws RuntimeError if the message can't be decoded, a string that must be valid UTF-8 isn't, or a rule can't be evaluated.
      */
+    @Throws(ValidationError::class, CompilationError::class, RuntimeError::class)
     fun validate(encoded: ByteArray) = validate(UnsafeByteOperations.unsafeWrap(encoded))
 
     /** Checks [message], a message of this type, by encoding it; see [validate]. */
+    @Throws(ValidationError::class, CompilationError::class, RuntimeError::class)
     fun validate(message: MessageLite) = validate(message.toByteString())
 
     private fun validate(bytes: ByteString) {

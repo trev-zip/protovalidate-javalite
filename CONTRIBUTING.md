@@ -49,7 +49,7 @@ gradle check
 ktlint
 ```
 
-`gradle check` runs protovalidate's conformance suite with `protovalidate-conformance`, which the dev shell provides. `gradle :conformance:conformance` runs only the suite.
+`gradle check` runs protovalidate's conformance suite with `protovalidate-conformance`, which the dev shell provides, once as it is and once with the runtime shrunk by R8. `gradle :conformance:conformance` runs only the suite. It also runs the `android` project's checks: `gradle :android:check` runs only them, and writes the size report to `android/build/reports/android/size.md`.
 
 ### build
 

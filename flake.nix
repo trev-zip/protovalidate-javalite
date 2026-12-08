@@ -130,7 +130,7 @@
               export PROTOVALIDATE=${protovalidate}
               export CEL_SPEC=${cel-spec}
               # the conformance suite resolves nothing that check doesn't
-              gradle jar executableJar check resolveAndLockAll --write-locks -x :conformance:conformance
+              gradle jar executableJar check resolveAndLockAll --write-locks -x :conformance:conformance -x :conformance:shrunkConformance
               update_script=$(nix build .#default.mitmCache.updateScript --no-link --print-out-paths)
               USE_BWRAP=0 "$update_script"
             '';
@@ -168,6 +168,7 @@
                   ./gradle.properties
                   ./settings.gradle.kts
                   ./LICENSE
+                  ./android
                   ./compiler
                   ./conformance
                   ./proto
@@ -197,7 +198,7 @@
               __darwinAllowLocalNetworking = true;
 
               gradleBuildTask = "jar executableJar";
-              gradleUpdateTask = "jar executableJar check -x :conformance:conformance";
+              gradleUpdateTask = "jar executableJar check -x :conformance:conformance -x :conformance:shrunkConformance";
               gradleCheckTask = "check";
               doCheck = true;
 

@@ -1,0 +1,32 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :android:dependencies --write-locks
+com.android.tools:r8:9.5.34=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.google.auto.value:auto-value-annotations:1.11.1=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
+com.google.errorprone:error_prone_annotations:2.50.0=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
+com.google.guava:failureaccess:1.0.3=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
+com.google.guava:guava:33.7.2-jre=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
+com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
+com.google.j2objc:j2objc-annotations:3.1=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
+com.google.protobuf:protobuf-java:4.36.2=protocPluginClasspath
+com.google.protobuf:protobuf-javalite:4.36.2=appCompileClasspath,appRuntimeClasspath,conformanceValidateClasspath
+com.google.re2j:re2j:1.8=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
+com.toasttab.android:gummy-bears-api-24:0.16.0=apiSignatureFiles
+dev.cel:cel:0.15.0=protocPluginClasspath
+dev.cel:common:0.15.0=protocPluginClasspath
+dev.cel:compiler:0.15.0=protocPluginClasspath
+dev.cel:protobuf:0.15.0=protocPluginClasspath
+dev.cel:runtime-android:0.15.0=appRuntimeClasspath,conformanceValidateClasspath
+dev.cel:runtime:0.15.0=protocPluginClasspath
+dev.cel:v1alpha1:0.15.0=protocPluginClasspath
+org.antlr:antlr4-runtime:4.13.2=protocPluginClasspath
+org.codehaus.mojo:animal-sniffer-annotations:1.29.2=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+org.codehaus.mojo:animal-sniffer:1.29.2=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+org.jetbrains.kotlin:kotlin-stdlib:2.5.0=appCompileClasspath,appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
+org.jetbrains:annotations:13.0=appCompileClasspath,appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
+org.jspecify:jspecify:1.0.1=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
+org.ow2.asm:asm:9.11.1=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+org.threeten:threeten-extra:1.11.0=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
+org.yaml:snakeyaml:2.7=protocPluginClasspath
+empty=annotationProcessor,appAnnotationProcessor,testAnnotationProcessor

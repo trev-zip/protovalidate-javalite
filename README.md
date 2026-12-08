@@ -71,6 +71,22 @@ try {
 
 An encoded message is checked with its type's full name: `validator.validate("acme.user.v1.User", bytes)`. A `Validator` is thread-safe and meant to be shared. `validator.compile(User::class.java)`, or `compile(typeName)`, plans a type's rules ahead of time, and says whether it has any (`hasRules`). A type without rules is not decoded, apart from checking its strings for valid UTF-8.
 
+The runtime supports Android API 24 (Android 7.0) and later. Below API 26, apps need [core library desugaring](https://developer.android.com/studio/write/java8-support#library-desugaring) for the `java.time` classes that it and cel-java use:
+
+```kotlin
+android {
+    compileOptions {
+        isCoreLibraryDesugaringEnabled = true
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+}
+```
+
+The runtime's jar holds its rules for R8, which apps apply when they shrink it: they keep the fields of protobuf-javalite messages, which protobuf-javalite finds by name, and the names of their classes, which the runtime finds a message's rules by. Its methods declare the exceptions they throw, for Java callers.
+
 ## design
 
 protovalidate-javalite is still being built, following [#1](https://trev.zip/llc/protovalidate-javalite/issues/1). This is the design it follows.
@@ -82,6 +98,7 @@ protovalidate-javalite is still being built, following [#1](https://trev.zip/llc
 - **evaluation**: the runtime follows a compiled type over the message's bytes, as protovalidate-swift's evaluator does. It indexes each message's fields in one pass, which the UTF-8 check and the rules share, so that each message is read once, decodes the ones a rule reads into CEL values (a duration or timestamp as its `java.time` value, a wrapper as the value it wraps, other messages and groups as their encoding), and runs each rule's CEL program on cel-java's lite runtime, with `this` the value and `now` the time of the validation. Violations come in field declaration order, with their field paths subscripted by list index or map key, and their rule paths, rule IDs and messages as protovalidate-java reports them. `required`, oneofs, defined enum values and `Any` type URLs follow protovalidate-go's evaluators. CEL sees a `google.protobuf.Struct` as a map, a `Value` as the JSON value it holds, a `ListValue` as a list, and an `Any` as the message it packs, as protovalidate-go's does: a well-known type as its CEL value, and any other message as its encoding, whose fields the lite runtime can't select by name, so a rule that reads them fails with a `RuntimeError`
 - **native checks**: the standard rules whose expressions are those of `validate.proto` are checked natively by `runtime`, as protovalidate-swift checks them, instead of with CEL: `const`, `in` and `not_in`, numeric ranges and `finite`, string and bytes lengths, prefixes and substrings, the well-known string formats, the IP and UUID sizes of bytes, and the sizes and uniqueness of repeated and map fields. Each fails exactly when its expression gives a violation, with the message that `compiler` gets from the folded expression. A `validate.proto` whose rules differ is checked with CEL. Of the conformance cases' 678 rules, 427 are checked natively
 - **conformance**: tested against [protovalidate](https://github.com/bufbuild/protovalidate)'s conformance suite by `nix flake check`, which runs `protovalidate-conformance --strict_message --strict_error` against `protovalidate-conformance-javalite`, and passes all 2886 of its cases. The executor, in [`conformance`](conformance), compiles each request's rules with `compiler` in one process, as an app's build would, and validates its cases with `runtime` in another, since the two can't share a classpath
+- **android**: the [`android`](android) project checks the runtime as an Android app's build treats it, in `nix flake check`. [animal-sniffer](https://www.mojohaus.org/animal-sniffer/) checks that it and its dependencies only use the APIs of Android API 24 with core library desugaring, from [gummy-bears](https://github.com/open-toast/gummy-bears)' signatures, apart from Guava's and protobuf-javalite's references to `sun.misc`, which they only make where it is there, and the parts of the Kotlin standard library that need API 26. D8 dexes each jar for API 24, and fails on any warning. R8 shrinks a smoke-test app, whose rules classes `protoc-gen-protovalidate-javalite` generates, with the rules that the jars hold, and the app must still find each message's rules by its class and get the violations it expects. The validating half of the conformance executor, shrunk the same way, must pass the whole suite again. A size report compares the dex of the shrunk app with that of the app without its validation: the runtime adds about 520 KiB to it, most of which is cel-java's lite runtime and the standard library of CEL functions it registers
 - **encoded messages**: messages are read from their encoding, so that bytes and `MessageLite`s, which are encoded once, take the same path. CEL reads fields by number: `compiler` rewrites each field selection with cel-java's `SelectOptimizer`, which puts the field numbers and types in the expression, and the lite runtime selects them from the encoding without descriptors. cel-java 0.15.0 doesn't publish that optimizer, so `compiler` has a copy of its source, kept at the cel-java version that `runtime` uses. As in protovalidate-swift, every string that must be valid UTF-8 is checked, read by a rule or not, since protobuf's own runtimes refuse to parse a message where one isn't
 
 ## contributing

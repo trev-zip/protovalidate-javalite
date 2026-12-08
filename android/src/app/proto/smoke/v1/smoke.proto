@@ -1,0 +1,47 @@
+// The messages of the smoke-test app, which the android project shrinks with R8 and runs, to check the
+// runtime's shrinker rules: they cover protovalidate's native checks, CEL rules on fields, messages and
+// well-known types, and nested messages.
+syntax = "proto3";
+
+package smoke.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "zip.trev.llc.protovalidatejavalite.android.smoke";
+
+message User {
+  option (buf.validate.message).cel = {
+    id: "user.name_not_email"
+    message: "name must not be the email address"
+    expression: "this.name != this.email"
+  };
+
+  string name = 1 [(buf.validate.field).string.min_len = 1];
+  string email = 2 [(buf.validate.field).string.email = true];
+  repeated string tags = 3 [(buf.validate.field).repeated.unique = true];
+  map<string, int32> scores = 4 [(buf.validate.field).map.values.int32.gte = 0];
+  google.protobuf.Duration timeout = 5 [(buf.validate.field).duration.lte = {seconds: 60}];
+  google.protobuf.Timestamp created = 6 [(buf.validate.field).timestamp.lt_now = true];
+  google.protobuf.Struct metadata = 7 [(buf.validate.field).cel = {
+    id: "user.metadata"
+    message: "metadata has at most 2 keys"
+    expression: "this.size() <= 2"
+  }];
+  Address address = 8;
+  oneof contact {
+    option (buf.validate.oneof).required = true;
+    string phone = 9;
+    string pager = 10;
+  }
+}
+
+message Address {
+  string city = 1 [(buf.validate.field).cel = {
+    id: "address.city"
+    expression: "this.matches('^[A-Z]') ? '' : 'city must start with a capital letter'"
+  }];
+}
