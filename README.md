@@ -52,13 +52,13 @@ plugins:
 
 The plugin runs on Java 17 or later. `protovalidate-javalite-compiler` is the library it runs, for generators that compile the rules themselves.
 
-The runtime checks a message against the rules of its type, given the type's full name and the message, as a `MessageLite` or as its encoding:
+The runtime checks a message against the rules of its type, which it finds by the message's class, as the plugin records the class protoc-gen-java generates for each type:
 
 ```kotlin
 val validator = Validator.fromEncoded(listOf(UserValidationRules.encoded(), OrderValidationRules.encoded()))
 
 try {
-    validator.validate("acme.user.v1.User", user)
+    validator.validate(user)
 } catch (e: ValidationError) {
     e.violations // buf.validate.Violation: field path, rule path, rule ID, message and for_key
     e.toViolations() // buf.validate.Violations, for a status's details
@@ -69,7 +69,7 @@ try {
 }
 ```
 
-A `Validator` is thread-safe and meant to be shared. `validator.compile(typeName)` plans a type's rules ahead of time, and says whether it has any (`hasRules`). A type without rules is not decoded, apart from checking its strings for valid UTF-8.
+An encoded message is checked with its type's full name: `validator.validate("acme.user.v1.User", bytes)`. A `Validator` is thread-safe and meant to be shared. `validator.compile(User::class.java)`, or `compile(typeName)`, plans a type's rules ahead of time, and says whether it has any (`hasRules`). A type without rules is not decoded, apart from checking its strings for valid UTF-8.
 
 Rules that call protovalidate's library functions (`isEmail`, `isIp` and so on), and user rules that call `format()` on `this`, can't be compiled by the runtime yet.
 

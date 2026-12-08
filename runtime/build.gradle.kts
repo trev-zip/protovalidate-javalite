@@ -98,3 +98,32 @@ tasks.test {
     inputs.files(fixtures).withPropertyName("fixtures")
     jvmArgumentProviders.add { listOf("-Dprotovalidate.fixtures=${fixtures.singleFile}") }
 }
+
+// protobuf-javalite classes of the compiler's test protos, which the tests validate as an app would, finding
+// their types by their classes.
+val generateTestProto =
+    tasks.register<Exec>("generateTestProto") {
+        description = "Generates protobuf-javalite classes of the compiler's test protos."
+        val protovalidate = providers.environmentVariable("PROTOVALIDATE").map { file(it).resolve("proto/protovalidate") }
+        val protos = rootProject.layout.projectDirectory.dir("compiler/src/test/proto")
+        val output = layout.buildDirectory.dir("generated/sources/proto/test/java")
+        inputs.dir(protovalidate).withPropertyName("protovalidate")
+        inputs.dir(protos).withPropertyName("protos")
+        outputs.dir(output).withPropertyName("output")
+        executable = "protoc"
+        argumentProviders.add {
+            listOf(
+                "--proto_path=${protovalidate.get()}",
+                "--proto_path=${protos.asFile}",
+                "--java_out=lite:${output.get().asFile}",
+            ) + fileTree(protos) { include("**/*.proto") }.map { it.relativeTo(protos.asFile).path }.sorted()
+        }
+        doFirst {
+            output.get().asFile.deleteRecursively()
+            output.get().asFile.mkdirs()
+        }
+    }
+
+sourceSets.test {
+    java.srcDir(generateTestProto)
+}

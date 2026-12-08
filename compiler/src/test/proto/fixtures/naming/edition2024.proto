@@ -1,0 +1,19 @@
+edition = "2024";
+
+package fixtures.naming;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/java_features.proto";
+
+// Edition 2024 gives the file's class a Proto suffix, Edition2024Proto, and top-level messages classes of
+// their own: fixtures.naming.Modern.
+message Modern {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+// Unless they ask to be nested: fixtures.naming.Edition2024Proto$Nested.
+message Nested {
+  option features.(pb.java).nest_in_file_class = YES;
+
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}

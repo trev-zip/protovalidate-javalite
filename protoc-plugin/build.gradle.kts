@@ -105,6 +105,8 @@ val runPlugin =
         val installDist = tasks.named<Sync>("installDist")
         dependsOn(installDist)
         val plugin = installDist.map { it.destinationDir.resolve("bin/protoc-gen-protovalidate-javalite") }
+        // The installed plugin, so that the output is regenerated when the plugin changes.
+        inputs.files(installDist).withPropertyName("plugin")
         val protovalidate = providers.environmentVariable("PROTOVALIDATE").map { file(it).resolve("proto/protovalidate") }
         val protos = layout.projectDirectory.dir("src/test/proto")
         val output = layout.buildDirectory.dir("plugin-output")

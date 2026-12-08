@@ -54,6 +54,10 @@ message MessageType {
   // runtimes refuse to parse a message with invalid UTF-8 in such a string, so the runtime checks
   // every one of them, whether or not a rule reads it.
   repeated Utf8Field utf8 = 7;
+  // The binary name of the Java class that protoc-gen-java generates for the type, such as
+  // `com.acme.user.v1.User$Address`, by which the runtime finds the type of a message object.
+  // Map entries, which have no class, have none.
+  string java_class = 8;
 }
 
 // A rule that a CEL expression checks.

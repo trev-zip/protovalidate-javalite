@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package fixtures.naming;
+
+import "buf/validate/validate.proto";
+
+option java_outer_classname = "Custom";
+
+// fixtures.naming.Custom$Named
+message Named {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+}

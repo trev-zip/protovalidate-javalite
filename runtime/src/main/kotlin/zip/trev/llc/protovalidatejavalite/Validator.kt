@@ -33,11 +33,13 @@ class Validator
     ) {
         private val universes = rules.map(::Universe)
         private val types = HashMap<String, Pair<Universe, Int>>()
+        private val classes = HashMap<String, String>()
         private val compiled = ConcurrentHashMap<String, CompiledType>()
 
         init {
             for (universe in universes) {
                 for ((name, index) in universe.indexes) types.putIfAbsent(name, universe to index)
+                for ((javaClass, index) in universe.classes) classes.putIfAbsent(javaClass, universe.types[index].name)
             }
         }
 
@@ -56,6 +58,27 @@ class Validator
             universe.plan(index)
             return compiled.computeIfAbsent(typeName) { CompiledType(universe, index, failFast) }
         }
+
+        /**
+         * The compiled form of the message type whose generated class is [messageClass], found by the class's
+         * name, which the compiled rules record.
+         *
+         * @throws CompilationError if no rules were compiled for the class's type, or they can't be used.
+         */
+        fun compile(messageClass: Class<out MessageLite>): CompiledType {
+            val typeName =
+                classes[messageClass.name]
+                    ?: throw CompilationError(
+                        "no compiled rules for ${messageClass.name}: compile its .proto file with protoc-gen-protovalidate-javalite",
+                    )
+            return compile(typeName)
+        }
+
+        /**
+         * Checks [message], whose type is found by its class, and returns normally if it follows its rules; see
+         * [validate].
+         */
+        fun validate(message: MessageLite) = compile(message.javaClass).validate(message)
 
         /**
          * Checks [encoded], a message of the type [typeName], and returns normally if it follows its rules.

@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package fixtures.naming;
+
+import "buf/validate/validate.proto";
+
+option java_multiple_files = true;
+option java_package = "com.example.naming";
+
+// Its class is com.example.naming.Multiple, of its own.
+message Multiple {
+  string id = 1 [(buf.validate.field).string.min_len = 1];
+
+  // com.example.naming.Multiple$Inner
+  message Inner {
+    string id = 1 [(buf.validate.field).string.min_len = 1];
+  }
+}
