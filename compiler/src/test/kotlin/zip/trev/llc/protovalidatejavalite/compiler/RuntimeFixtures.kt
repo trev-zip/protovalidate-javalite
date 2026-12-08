@@ -96,7 +96,7 @@ private val subjects =
     )
 
 fun main(args: Array<String>) {
-    val (outputPath, conformancePath) = args
+    val (outputPath, conformancePath, fixturesPath) = args
     val output = File(outputPath).apply { mkdirs() }
 
     // protovalidate's conformance cases, compiled, so that the runtime's tests can check that the lite
@@ -104,6 +104,10 @@ fun main(args: Array<String>) {
     val conformance = RuleCompiler(FileDescriptorSet.parseFrom(File(conformancePath).readBytes()))
     val cases = conformance.messageTypes.filter { it.startsWith("buf.validate.conformance.cases.") }
     File(output, "conformance.binpb").writeBytes(conformance.compile(cases).toByteArray())
+
+    // The tests' own protos, which the runtime's tests validate hand-encoded messages of.
+    val fixtures = RuleCompiler(FileDescriptorSet.parseFrom(File(fixturesPath).readBytes()))
+    File(output, "fixtures.binpb").writeBytes(fixtures.compile(fixtures.messageTypes.filter { it.startsWith("fixtures.") }).toByteArray())
 
     val rules = CompiledRules.newBuilder().setVersion(1)
     subjects.forEachIndexed { typeIndex, subject ->

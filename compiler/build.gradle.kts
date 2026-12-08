@@ -108,12 +108,14 @@ val generateRuntimeFixtures =
         description = "Writes compiled rules and messages for the runtime's tests."
         val output = layout.buildDirectory.dir("runtime-fixtures")
         val descriptors = generateConformanceDescriptors.map { it.outputs.files.singleFile }
+        val fixtures = generateTestDescriptors.map { it.outputs.files.singleFile }
         classpath = sourceSets.test.get().runtimeClasspath
         mainClass.set("zip.trev.llc.protovalidatejavalite.compiler.RuntimeFixturesKt")
         javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
         inputs.file(descriptors).withPropertyName("conformanceDescriptors")
+        inputs.file(fixtures).withPropertyName("testDescriptors")
         outputs.dir(output).withPropertyName("output")
-        argumentProviders.add { listOf(output.get().asFile.path, descriptors.get().path) }
+        argumentProviders.add { listOf(output.get().asFile.path, descriptors.get().path, fixtures.get().path) }
         doFirst { output.get().asFile.deleteRecursively() }
     }
 
