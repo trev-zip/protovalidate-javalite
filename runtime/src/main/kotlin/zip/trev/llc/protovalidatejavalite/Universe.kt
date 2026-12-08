@@ -7,9 +7,11 @@ import dev.cel.runtime.CelLiteRuntime
 import dev.cel.runtime.CelLiteRuntimeFactory
 import dev.cel.runtime.CelStandardFunctions
 import dev.cel.runtime.Program
+import zip.trev.llc.protovalidatejavalite.cel.CelStringRuntimeLibrary
 import zip.trev.llc.protovalidatejavalite.compiled.CompiledRules
 import zip.trev.llc.protovalidatejavalite.compiled.MessageType
 import zip.trev.llc.protovalidatejavalite.compiled.Rule
+import zip.trev.llc.protovalidatejavalite.library.CustomOverload
 import java.util.IdentityHashMap
 import java.util.concurrent.atomic.AtomicReferenceArray
 
@@ -101,6 +103,11 @@ internal class Universe(
                 .newLiteRuntimeBuilder()
                 .setOptions(CelOptions.current().enableHeterogeneousNumericComparisons(true).build())
                 .setStandardFunctions(CelStandardFunctions.ALL_STANDARD_FUNCTIONS)
+                // protovalidate's library functions, such as isEmail, ported from protovalidate-java.
+                .addFunctionBindings(CustomOverload.create())
+                // The strings extension, for format(), which the compiler only folds away when its
+                // arguments are constant.
+                .addLibraries(CelStringRuntimeLibrary.strings())
                 .setValueProvider(ProtoMessageLiteValueProvider.newInstance())
                 .build()
     }

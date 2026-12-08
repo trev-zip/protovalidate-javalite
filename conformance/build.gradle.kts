@@ -50,15 +50,13 @@ val launcher =
     }
 
 // protovalidate's conformance suite, run by its harness, protovalidate-conformance, which the dev shell and
-// the Nix build put on PATH. The cases that fail for want of what isn't done yet are in expected_failures.yaml.
+// the Nix build put on PATH. Every case must pass.
 val conformance =
     tasks.register<Exec>("conformance") {
         description = "Runs protovalidate's conformance suite against the compiler and the runtime."
         group = "verification"
         val script = launcher.map { it.outputs.files.singleFile }
-        val expectedFailures = layout.projectDirectory.file("expected_failures.yaml")
         inputs.files(script).withPropertyName("launcher")
-        inputs.file(expectedFailures).withPropertyName("expectedFailures")
         executable = "protovalidate-conformance"
         argumentProviders.add {
             listOf(
@@ -66,8 +64,6 @@ val conformance =
                 "--strict_error",
                 "--timeout",
                 "600s",
-                "--expected_failures",
-                expectedFailures.asFile.path,
                 script.get().path,
             )
         }
