@@ -1,0 +1,27 @@
+syntax = "proto2";
+
+package fixtures;
+
+import "buf/validate/validate.proto";
+
+// A predefined rule, which only proto2 and editions files can declare.
+extend buf.validate.Int32Rules {
+  optional int32 at_most = 1800 [(buf.validate.predefined).cel = {
+    id: "int32.at_most"
+    expression: "this > rule ? 'must be at most %s'.format([rule]) : ''"
+  }];
+}
+
+enum Level {
+  LEVEL_LOW = 1;
+  LEVEL_HIGH = 2;
+}
+
+message Proto2 {
+  optional string text = 1;
+  optional Level level = 2 [(buf.validate.field).enum.defined_only = true];
+  repeated Level levels = 3 [(buf.validate.field).repeated.items = {
+    enum: {defined_only: true}
+    ignore: IGNORE_IF_ZERO_VALUE
+  }];
+}

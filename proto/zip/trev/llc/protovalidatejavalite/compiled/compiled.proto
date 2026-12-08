@@ -96,8 +96,6 @@ message MessageOneof {
   // The fields, in the order the rule lists them.
   repeated OneofField fields = 1;
   bool required = 2;
-  // The violation's `rule`, such as `oneof[0]`.
-  buf.validate.FieldPath rule_path = 3;
 }
 
 // A field of a `(buf.validate.message).oneof` rule.
@@ -122,11 +120,9 @@ message Field {
   bool has_presence = 4;
   // `(buf.validate.field).required`.
   bool required = 5;
-  // `(buf.validate.field).ignore`.
+  // `(buf.validate.field).ignore`, or `IGNORE_IF_ZERO_VALUE` for a field in a
+  // `(buf.validate.message).oneof` rule that doesn't set it.
   buf.validate.Ignore ignore = 6;
-  // For an enum field, the number of the enum's first value: its zero value for
-  // `IGNORE_IF_ZERO_VALUE`.
-  int32 enum_zero = 7;
   // For a map, its keys' and values' types.
   google.protobuf.FieldDescriptorProto.Type key_type = 8;
   google.protobuf.FieldDescriptorProto.Type value_type = 9;
@@ -151,7 +147,8 @@ enum Cardinality {
 // The rules of a value: a field's, or an item's, key's or value's of a repeated field or a map.
 message Value {
   // The rules that CEL expressions check: the standard, predefined and custom rules. `this` is the
-  // value.
+  // value: a well-known type as CEL has it (a wrapper as the value it wraps), and any other message
+  // as its encoding.
   repeated Rule rules = 1;
   // For a message, the index in `CompiledRules.types` of its type, when that type has rules.
   int32 message_type = 2;
@@ -159,6 +156,14 @@ message Value {
   DefinedOnly defined_only = 3;
   // For a `google.protobuf.Any` with `any.in` or `any.not_in`, those type URLs.
   AnyRules any = 4;
+  // For a message, its type's full name, such as `google.protobuf.Duration`, so that the runtime
+  // can give `this` as CEL has well-known types.
+  string type_name = 5;
+  // For an item, key or value, whether it is skipped when it holds its zero value, by
+  // `IGNORE_IF_ZERO_VALUE`.
+  bool ignore_if_zero = 6;
+  // For an enum, the number of its first value, which is its zero value.
+  int32 enum_zero = 7;
 }
 
 // An enum's `defined_only` rule.
