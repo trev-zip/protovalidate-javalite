@@ -23,7 +23,7 @@ internal fun checkUtf8(
     val index = WireIndex(bytes)
     for (field in type.utf8List) {
         index.forEach(field.number) { i ->
-            if (index.wireType(i) != WIRE_LEN) return@forEach
+            if (index.wireType(i) != if (field.type == Type.TYPE_GROUP) WIRE_START_GROUP else WIRE_LEN) return@forEach
             when (field.type) {
                 Type.TYPE_STRING -> {
                     if (!index.slice(i).isValidUtf8) throw RuntimeError("string field ${field.fullName} contains invalid UTF-8")

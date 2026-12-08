@@ -1,6 +1,7 @@
 package zip.trev.llc.protovalidatejavalite
 
 import com.google.protobuf.ByteString
+import com.google.protobuf.CodedOutputStream
 import com.google.protobuf.InvalidProtocolBufferException
 
 internal const val WIRE_VARINT = 0
@@ -11,8 +12,8 @@ internal const val WIRE_FIXED32 = 5
 
 /**
  * The fields of one encoded message, found in one pass over its bytes: each occurrence's number and wire
- * type, and its value, for a varint or a fixed-width field, or its bytes, for a length-delimited one, which
- * are not copied. Groups are skipped.
+ * type, and its value, for a varint or a fixed-width field, or its bytes, for a length-delimited one or a
+ * group, without its tags, which are not copied.
  */
 internal class WireIndex(
     bytes: ByteString,
@@ -32,12 +33,32 @@ internal class WireIndex(
                 if (tag == 0) break
                 val number = tag ushr 3
                 when (val wireType = tag and 7) {
-                    WIRE_VARINT -> add(number, wireType, input.readInt64(), null)
-                    WIRE_FIXED64 -> add(number, wireType, input.readFixed64(), null)
-                    WIRE_FIXED32 -> add(number, wireType, input.readFixed32().toLong() and 0xffffffffL, null)
-                    WIRE_LEN -> add(number, wireType, 0, input.readBytes())
-                    WIRE_START_GROUP -> if (!input.skipField(tag)) throw malformed()
-                    else -> throw malformed()
+                    WIRE_VARINT -> {
+                        add(number, wireType, input.readInt64(), null)
+                    }
+
+                    WIRE_FIXED64 -> {
+                        add(number, wireType, input.readFixed64(), null)
+                    }
+
+                    WIRE_FIXED32 -> {
+                        add(number, wireType, input.readFixed32().toLong() and 0xffffffffL, null)
+                    }
+
+                    WIRE_LEN -> {
+                        add(number, wireType, 0, input.readBytes())
+                    }
+
+                    WIRE_START_GROUP -> {
+                        val start = input.totalBytesRead
+                        if (!input.skipField(tag)) throw malformed()
+                        val end = input.totalBytesRead - CodedOutputStream.computeTagSize(number)
+                        add(number, wireType, 0, bytes.substring(start, end))
+                    }
+
+                    else -> {
+                        throw malformed()
+                    }
                 }
             }
         } catch (e: InvalidProtocolBufferException) {
@@ -74,7 +95,7 @@ internal class WireIndex(
     /** The value of a varint or fixed-width occurrence. */
     fun raw(i: Int): Long = raws[i]
 
-    /** The bytes of a length-delimited occurrence. */
+    /** The bytes of a length-delimited occurrence, or the contents of a group. */
     fun slice(i: Int): ByteString = slices[i]!!
 
     /** The last occurrence of field [number] with [wireType], which protobuf reads for a singular field, or -1. */
@@ -108,13 +129,16 @@ internal class WireIndex(
     }
 
     /**
-     * The bytes of every length-delimited occurrence of field [number], concatenated, which is how protobuf
-     * merges the occurrences of a message field, or null when there is none.
+     * The bytes of every occurrence of field [number] with [wireType], length-delimited or a group,
+     * concatenated, which is how protobuf merges the occurrences of a message field, or null when there is none.
      */
-    fun merged(number: Int): ByteString? {
+    fun merged(
+        number: Int,
+        wireType: Int = WIRE_LEN,
+    ): ByteString? {
         var merged: ByteString? = null
         forEach(number) { i ->
-            if (wireTypes[i] == WIRE_LEN) merged = merged?.concat(slices[i]) ?: slices[i]
+            if (wireTypes[i] == wireType) merged = merged?.concat(slices[i]) ?: slices[i]
         }
         return merged
     }
