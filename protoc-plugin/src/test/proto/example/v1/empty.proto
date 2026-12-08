@@ -1,0 +1,7 @@
+syntax = "proto3";
+
+package example.v1;
+
+enum Color {
+  COLOR_UNSPECIFIED = 0;
+}

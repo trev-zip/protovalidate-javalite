@@ -20,7 +20,37 @@ dependencies {
 }
 ```
 
-`protovalidate-javalite-compiler` compiles the `buf.validate` rules where code is generated, on the JVM with protobuf-java.
+The rules are compiled where code is generated, by `protoc-gen-protovalidate-javalite`. For each `.proto` file with message types, it writes a Java class, such as `UserValidationRules` for `user.proto`, in the file's Java package. Its `encoded()` returns the compiled rules of the file's message types, and of the types they contain, for the runtime. Rules that can't be compiled fail generation, unless the plugin is given the `allow_compilation_errors` parameter, which reports them when validating instead.
+
+With [protobuf-gradle-plugin](https://github.com/google/protobuf-gradle-plugin), which runs the plugin's executable jar:
+
+```kotlin
+protobuf {
+    plugins {
+        create("protovalidate") {
+            artifact = "zip.trev.llc:protovalidate-javalite-protoc-plugin:<version>:jdk17@jar"
+        }
+    }
+    generateProtoTasks {
+        all().configureEach {
+            plugins {
+                create("protovalidate")
+            }
+        }
+    }
+}
+```
+
+With [buf](https://buf.build), and the plugin on `PATH` (`nix profile install git+https://trev.zip/llc/protovalidate-javalite` puts it there):
+
+```yaml
+version: v2
+plugins:
+  - local: protoc-gen-protovalidate-javalite
+    out: gen/java
+```
+
+The plugin runs on Java 17 or later. `protovalidate-javalite-compiler` is the library it runs, for generators that compile the rules themselves.
 
 ## design
 

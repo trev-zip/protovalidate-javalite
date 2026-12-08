@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package example.v1;
+
+import "buf/validate/validate.proto";
+
+option java_package = "com.example.v1";
+
+message User {
+  string name = 1 [(buf.validate.field).string.min_len = 1];
+  Address address = 2;
+
+  message Address {
+    string city = 1 [(buf.validate.field).string.max_len = 64];
+  }
+}
+
+// No rules, but a string that must be valid UTF-8.
+message Note {
+  string text = 1;
+}

@@ -127,7 +127,7 @@
             script = ''
               export PROTOVALIDATE=${protovalidate}
               export CEL_SPEC=${cel-spec}
-              gradle jar check resolveAndLockAll --write-locks
+              gradle jar executableJar check resolveAndLockAll --write-locks
               update_script=$(nix build .#default.mitmCache.updateScript --no-link --print-out-paths)
               USE_BWRAP=0 "$update_script"
             '';
@@ -151,6 +151,7 @@
                   ./LICENSE
                   ./compiler
                   ./proto
+                  ./protoc-plugin
                   ./runtime
                 ];
               };
@@ -159,6 +160,7 @@
                 gradle_9
                 jdk25
                 protobuf
+                makeWrapper
               ];
 
               env = {
@@ -172,8 +174,8 @@
               };
               __darwinAllowLocalNetworking = true;
 
-              gradleBuildTask = "jar";
-              gradleUpdateTask = "jar check";
+              gradleBuildTask = "jar executableJar";
+              gradleUpdateTask = "jar executableJar check";
               gradleCheckTask = "check";
               doCheck = true;
 
@@ -181,13 +183,18 @@
                 runHook preInstall
 
                 mkdir -p "$out/share/java"
-                cp compiler/build/libs/*.jar runtime/build/libs/*.jar "$out/share/java"
+                cp compiler/build/libs/*.jar protoc-plugin/build/libs/*.jar runtime/build/libs/*.jar "$out/share/java"
+
+                # protoc and buf run the plugin from PATH
+                makeWrapper ${pkgs.jdk25_headless}/bin/java "$out/bin/protoc-gen-protovalidate-javalite" \
+                  --add-flags "-jar $out/share/java/protovalidate-javalite-protoc-plugin-${final.version}-jdk17.jar"
 
                 runHook postInstall
               '';
 
               meta = {
                 description = "protovalidate for protobuf-javalite";
+                mainProgram = "protoc-gen-protovalidate-javalite";
                 license = licenses.mit;
                 platforms = pkgs.jdk25.meta.platforms;
                 homepage = "https://trev.zip/llc/protovalidate-javalite";
