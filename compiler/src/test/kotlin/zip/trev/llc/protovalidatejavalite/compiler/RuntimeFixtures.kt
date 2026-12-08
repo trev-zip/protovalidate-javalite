@@ -8,6 +8,7 @@ import build.buf.validate.DurationRules
 import build.buf.validate.FieldRules
 import build.buf.validate.Int32Rules
 import build.buf.validate.StringRules
+import com.google.protobuf.DescriptorProtos.FileDescriptorSet
 import com.google.protobuf.Descriptors.Descriptor
 import com.google.protobuf.Duration
 import com.google.protobuf.Message
@@ -95,12 +96,20 @@ private val subjects =
     )
 
 fun main(args: Array<String>) {
-    val output = File(args.single()).apply { mkdirs() }
+    val (outputPath, conformancePath) = args
+    val output = File(outputPath).apply { mkdirs() }
+
+    // protovalidate's conformance cases, compiled, so that the runtime's tests can check that the lite
+    // runtime can plan every rule.
+    val conformance = RuleCompiler(FileDescriptorSet.parseFrom(File(conformancePath).readBytes()))
+    val cases = conformance.messageTypes.filter { it.startsWith("buf.validate.conformance.cases.") }
+    File(output, "conformance.binpb").writeBytes(conformance.compile(cases).toByteArray())
+
     val rules = CompiledRules.newBuilder().setVersion(1)
     subjects.forEachIndexed { typeIndex, subject ->
         val cel =
             CelFactory
-                .standardCelBuilder()
+                .plannerCelBuilder()
                 .setStandardMacros(CelStandardMacro.STANDARD_MACROS)
                 .addMessageTypes(subject.descriptor)
                 .addVar("this", StructTypeReference.create(subject.descriptor.fullName))

@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package fixtures;
+
+import "buf/validate/validate.proto";
+import "fixtures/proto2.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/wrappers.proto";
+
+message Strings {
+  string name = 1 [(buf.validate.field).string.min_len = 3];
+  repeated string tags = 2 [(buf.validate.field).repeated.items = {
+    string: {min_len: 1}
+    ignore: IGNORE_IF_ZERO_VALUE
+  }];
+  map<string, int32> counts = 3 [
+    (buf.validate.field).map.keys.string.max_len = 4,
+    (buf.validate.field).map.values.int32.gt = 0
+  ];
+  google.protobuf.Int32Value wrapped = 4 [(buf.validate.field).int32.gt = 10];
+  google.protobuf.Duration timeout = 5 [(buf.validate.field).duration.gt = {seconds: 1, nanos: 500000000}];
+  int32 small = 6 [(buf.validate.field).int32.(fixtures.at_most) = 5];
+}
+
+// Has no rules of its own, but embeds a type that does.
+message Outer {
+  Strings strings = 1;
+  repeated Strings many = 2;
+  map<string, Strings> by_name = 3;
+  NoRules plain = 4;
+}
+
+// Has no rules, but strings that must be valid UTF-8.
+message NoRules {
+  string text = 1;
+  Leaf leaf = 2;
+  map<int32, string> labels = 3;
+  Empty empty = 4;
+}
+
+message Leaf {
+  string value = 1;
+}
+
+message Empty {}
+
+message Recursive {
+  Recursive child = 1;
+  int32 depth = 2 [(buf.validate.field).int32.lt = 10];
+}
+
+message Oneofs {
+  option (buf.validate.message).oneof = {
+    fields: ["a", "b"]
+    required: true
+  };
+  string a = 1;
+  string b = 2;
+  oneof choice {
+    option (buf.validate.oneof).required = true;
+    int32 c = 3;
+    int32 d = 4;
+  }
+}
+
+message MessageRule {
+  option (buf.validate.message).cel = {
+    id: "lo_below_hi"
+    message: "lo must be below hi"
+    expression: "this.lo < this.hi"
+  };
+  int32 lo = 1;
+  int32 hi = 2;
+}
+
+message Invalid {
+  // A string rule on an int32 field.
+  int32 value = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message ContainsInvalid {
+  Invalid invalid = 1;
+}
+
+message Required {
+  Leaf leaf = 1 [(buf.validate.field).required = true];
+  string ignored = 2 [
+    (buf.validate.field).string.min_len = 5,
+    (buf.validate.field).ignore = IGNORE_ALWAYS
+  ];
+}
