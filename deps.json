@@ -2,9 +2,9 @@
  "!comment": "This is a nixpkgs Gradle dependency lockfile. For more details, refer to the Gradle section in the nixpkgs manual.",
  "!version": 1,
  "https://dl.google.com": {
-  "dl/android/maven2/com/android/tools#r8/9.5.34": {
-   "jar": "sha256-RweDOgGHvCcVoPfaAZOVSifkEb/fL0690yDTX9tjCjU=",
-   "pom": "sha256-4ct+77H/c5gdakGOvWLEDt8801d1gn3aQbQ+8CjFVB0="
+  "dl/android/maven2/com/android/tools#r8/9.6.1": {
+   "jar": "sha256-EGfUu4hKBl96cxGeitv+z+Jg1cUwGKTLTyWSBhy/YqI=",
+   "pom": "sha256-wtH8jI3PwTHjGq0ATxPmcBXDFlUsFy0+m+vAGrdMNoo="
   }
  },
  "https://plugins.gradle.org/m2": {

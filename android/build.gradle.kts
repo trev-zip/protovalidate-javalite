@@ -53,7 +53,7 @@ val conformanceValidateClasspath =
     }
 
 dependencies {
-    implementation("com.android.tools:r8:9.5.34")
+    implementation("com.android.tools:r8:9.6.1")
     implementation("org.codehaus.mojo:animal-sniffer:1.29.2")
 
     add(apiSignature.name, "com.toasttab.android:gummy-bears-api-24:0.16.0:coreLib2@signature")
