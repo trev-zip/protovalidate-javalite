@@ -19,7 +19,7 @@ repositories {
 
 dependencies {
     // validates messages on Android, with protobuf-javalite
-    implementation("zip.trev.llc:protovalidate-javalite-runtime:0.1.0")
+    implementation("zip.trev.llc:protovalidate-javalite-runtime:0.1.1")
 }
 ```
 
@@ -31,7 +31,7 @@ With [protobuf-gradle-plugin](https://github.com/google/protobuf-gradle-plugin),
 protobuf {
     plugins {
         create("protovalidate") {
-            artifact = "zip.trev.llc:protovalidate-javalite-protoc-plugin:0.1.0:jdk17@jar"
+            artifact = "zip.trev.llc:protovalidate-javalite-protoc-plugin:0.1.1:jdk17@jar"
         }
     }
     generateProtoTasks {
@@ -59,7 +59,7 @@ The plugin runs on Java 17 or later. The plugin and the runtime come from the sa
 
 ```kotlin
 dependencies {
-    implementation("zip.trev.llc:protovalidate-javalite-compiler:0.1.0")
+    implementation("zip.trev.llc:protovalidate-javalite-compiler:0.1.1")
 }
 ```
 
