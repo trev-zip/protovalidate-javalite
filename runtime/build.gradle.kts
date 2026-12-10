@@ -13,7 +13,7 @@ val compilerFixturesFiles = configurations.resolvable("compilerFixturesFiles") {
 dependencies {
     add(compilerFixtures.name, project(path = ":compiler", configuration = "runtimeFixtures"))
     // The buf.validate classes, such as Violation, extend protobuf-javalite's.
-    api("com.google.protobuf:protobuf-javalite:4.36.2")
+    api("com.google.protobuf:protobuf-javalite:4.37.0")
     // CEL's lite runtime, which evaluates checked expressions without descriptors.
     implementation("dev.cel:runtime-android:0.15.0")
 
