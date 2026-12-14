@@ -7,7 +7,7 @@
   "platform": "forgejo",
   "endpoint": "https://trev.zip/api/v1",
   "repositories": ["llc/protovalidate-javalite"],
-  "allowedCommands": ["^nix run \\.#update-deps$"],
+  "allowedCommands": ["^nix run \\.#update-(go-)?deps$"],
 
   // repository
   "extends": ["config:recommended"],
@@ -73,14 +73,18 @@
       "groupName": "cel-java",
       "automerge": false
     },
-    // bench/go is the benchmarks' Go side, whose vendored dependencies bench/default.nix has
-    // the hash of, which Renovate does not update, so the update's checks fail until it is
-    // updated by hand and it is not automerged
+    // bench/go is the benchmarks' Go side. Renovate's go mod tidy can't load its packages, as
+    // they import the messages' Go code, which isn't in the repository, so update-go-deps
+    // generates it, then updates go.sum and gomod2nix.toml, whose entry per module keeps
+    // updates from conflicting
     {
       "matchManagers": ["gomod"],
       "addLabels": ["go"],
-      "postUpdateOptions": ["gomodTidy"],
-      "automerge": false
+      "skipArtifactsUpdate": true,
+      "postUpgradeTasks": {
+        "commands": ["nix run .#update-go-deps"],
+        "executionMode": "branch"
+      }
     }
   ]
 }

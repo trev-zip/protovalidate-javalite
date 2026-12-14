@@ -3,13 +3,13 @@
 # `bench' runs the three and compares them.
 {
   lib,
-  buildGoModule,
   jdk25_headless,
   makeWrapper,
   protobuf,
   protoc-gen-go,
   runCommand,
   symlinkJoin,
+  trev,
   writeShellApplication,
   protovalidate-javalite,
   # protovalidate's source, for buf/validate/validate.proto
@@ -18,8 +18,27 @@
 let
   validateProtos = "${protovalidateSrc}/proto/protovalidate";
 
-  # protovalidate-go and cel-go's side, which also writes the messages.
-  go = buildGoModule {
+  # The messages' Go code, which buf/validate's is protovalidate-go's dependency's, written to
+  # go/gen of the benchmarks' directory, the argument. go/gen isn't in the repository, so the
+  # update-go-deps app writes it too, as go mod tidy and gomod2nix read the packages' imports.
+  generate = writeShellApplication {
+    name = "protovalidate-bench-go-generate";
+    runtimeInputs = [
+      protobuf
+      protoc-gen-go
+    ];
+    text = ''
+      protoc -I "$1/proto" -I ${validateProtos} --go_out="$1/go" \
+        --go_opt=module=trev.zip/llc/protovalidate-javalite/bench \
+        --go_opt='Mbench.proto=trev.zip/llc/protovalidate-javalite/bench/gen/bench/v1;benchv1' \
+        --go_opt=Mbuf/validate/validate.proto=buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate \
+        "$1/proto/bench.proto"
+    '';
+  };
+
+  # protovalidate-go and cel-go's side, which also writes the messages. Its dependencies are
+  # go/gomod2nix.toml's, which the update-go-deps app writes.
+  go = trev.libs.mkGoModule {
     pname = "protovalidate-bench-go";
     version = "0";
 
@@ -31,23 +50,10 @@ let
       ];
     };
     modRoot = "go";
-    vendorHash = "sha256-rf1vBbuHoZ4Yt0MCkMXwAFQQWzolyObR2mbdSMWMNcM=";
+    modules = ./go/gomod2nix.toml;
 
-    nativeBuildInputs = [
-      protobuf
-      protoc-gen-go
-    ];
-    # The messages' Go code, which buf/validate's is protovalidate-go's dependency's.
     postPatch = ''
-      protoc -I proto -I ${validateProtos} --go_out=go \
-        --go_opt=module=trev.zip/llc/protovalidate-javalite/bench \
-        --go_opt='Mbench.proto=trev.zip/llc/protovalidate-javalite/bench/gen/bench/v1;benchv1' \
-        --go_opt=Mbuf/validate/validate.proto=buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate \
-        bench.proto
-    '';
-
-    postInstall = ''
-      mv $out/bin/bench $out/bin/bench-go
+      ${lib.getExe generate} .
     '';
 
     meta.mainProgram = "bench-go";
@@ -148,7 +154,12 @@ symlinkJoin {
     benchGo
   ];
   passthru = {
-    inherit data go jvm;
+    inherit
+      data
+      generate
+      go
+      jvm
+      ;
   };
   meta.mainProgram = "bench";
 }

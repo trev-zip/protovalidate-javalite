@@ -18,6 +18,12 @@
       inputs.systems.follows = "systems";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # for bench/go's dependencies
+    gomod2nix = {
+      url = "github:nix-community/gomod2nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.flake-utils.inputs.systems.follows = "systems";
+    };
     # protovalidate's rules, whose buf.validate classes the build generates
     protovalidate = {
       url = "github:bufbuild/protovalidate";
@@ -34,6 +40,7 @@
     {
       self,
       trevpkgs,
+      gomod2nix,
       protovalidate,
       cel-spec,
       ...
@@ -133,6 +140,24 @@
               gradle jar executableJar check :bench:benchDist resolveAndLockAll --write-locks -x :conformance:conformance -x :conformance:shrunkConformance
               update_script=$(nix build .#default.mitmCache.updateScript --no-link --print-out-paths)
               USE_BWRAP=0 "$update_script"
+            '';
+          };
+
+          # bench/go's go.sum and gomod2nix.toml, after Renovate updates its go.mod
+          update-go-deps = {
+            packages = with pkgs; [
+              trev.go
+              gomod2nix.packages.${system}.default
+            ];
+            script = ''
+              export GOTOOLCHAIN=local
+              # the messages' Go code, which isn't in the repository, but which go mod tidy and
+              # gomod2nix read the imports of
+              trap 'rm -rf bench/go/gen' EXIT
+              ${pkgs.lib.getExe self.packages.${system}.bench.generate} bench
+              cd bench/go
+              go mod tidy
+              gomod2nix generate --with-deps
             '';
           };
         };

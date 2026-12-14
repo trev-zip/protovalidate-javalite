@@ -47,6 +47,6 @@ to see where a JVM side's time goes, run it with a filter under a profiler, such
 - [`cel.tsv`](cel.tsv): the CEL expressions, and the variables they're evaluated with
 - [`src`](src): the JVM sides, the Gradle project `bench`: `javalite` and `protovalidateJava` are the two sides, which hold the same classes, built for protobuf-javalite and protobuf-java, so each runs in a process of its own, `harness` is what they share, and `prepare` type-checks `cel.tsv`'s expressions for the javalite side
 - [`go`](go): the Go side, which writes the messages and compares the results
-- [`default.nix`](default.nix): the `bench` package. its Go module's dependencies are vendored by hash: after changing `go/go.mod`, update `vendorHash`
+- [`default.nix`](default.nix): the `bench` package. its Go module's dependencies are `go/gomod2nix.toml`'s: after changing `go/go.mod`, update `go/go.sum` and `go/gomod2nix.toml` with `nix run .#update-go-deps`
 
 `proto/bench.proto`, `cel.tsv` and `go/cases.go` are protovalidate-erlang's and protovalidate-swift's: change them there too, so that the results still compare
