@@ -2,9 +2,9 @@
  "!comment": "This is a nixpkgs Gradle dependency lockfile. For more details, refer to the Gradle section in the nixpkgs manual.",
  "!version": 1,
  "https://dl.google.com": {
-  "dl/android/maven2/com/android/tools#r8/9.6.1": {
-   "jar": "sha256-EGfUu4hKBl96cxGeitv+z+Jg1cUwGKTLTyWSBhy/YqI=",
-   "pom": "sha256-wtH8jI3PwTHjGq0ATxPmcBXDFlUsFy0+m+vAGrdMNoo="
+  "dl/android/maven2/com/android/tools#r8/9.6.2": {
+   "jar": "sha256-nC35tG2YRHw93TgtKG7ltUwrRH1h8PTRZxMdp0ZlR20=",
+   "pom": "sha256-2TCl4zdpPz0Cu05cklrbSs5WFbyGA1U1pmirVEtPyaI="
   }
  },
  "https://plugins.gradle.org/m2": {
@@ -113,10 +113,10 @@
   }
  },
  "https://repo.maven.apache.org/maven2": {
-  "build/buf#protovalidate/1.3.1": {
-   "jar": "sha256-ZWkaytmoOMt+Vltu31Od9cErE3wH56IMUB1kea4brfo=",
-   "module": "sha256-uJL8WOOkN8gIx1SBIFd2nDUe2to9yW8Kao3U8oLZiok=",
-   "pom": "sha256-QyzyI+xZGKmhkkHnSB2J52pmdi6El+W9gcBoRM0wGv8="
+  "build/buf#protovalidate/1.4.0": {
+   "jar": "sha256-n/7+sP+wS/tX2agHrzjR6SlsnHZlWP+K2oWCSzKxKGM=",
+   "module": "sha256-lrsdsQI91haE8l5FMrlptrccw4vZb9M37uPD+9N6Lc4=",
+   "pom": "sha256-eaM+9Ggupkq0ZWP72h2fC4TIBKvV9ccrmo+b05w+l58="
   },
   "com/google/auto/value#auto-value-annotations/1.11.1": {
    "jar": "sha256-bGGhFCClzd8zE4iOnTNdXu3765qNomWRRw+/5h9b+Fk=",
@@ -189,6 +189,10 @@
    "jar": "sha256-e1LHIVbdf5izI3pbNcHTT7o4GyEEjIkgiROtgKRd+9c=",
    "pom": "sha256-32JpkzXNRvxGX0wDuMWB09UHeSIS0ntlrbkjtMJ95Oc="
   },
+  "com/google/re2j#re2j/1.9": {
+   "jar": "sha256-nsdbnlmX8rzStSL6K+fmRrvIQCZfBoX9yATUd3PKxoE=",
+   "pom": "sha256-aOcJYl+A3SpkdTOhosarjnUrEi6G7n3E6GpXd9MKWUo="
+  },
   "com/toasttab/android#gummy-bears-api-24/0.16.0": {
    "pom": "sha256-lS2Bws5QdyvYbgAZXZIflA+C3M5K3s15U83di+1xoMo="
   },
@@ -235,19 +239,19 @@
    "module": "sha256-4IAoExN1s1fR0oc06aT7QhbahLJAZByz7358fWKCI/w=",
    "pom": "sha256-MjVQgdEJCVw9XTdNWkO09MG3XVSemD71ByPidy5TAqA="
   },
-  "org/codehaus/mojo#animal-sniffer-annotations/1.29.2": {
-   "jar": "sha256-mCc6hjQ786ugR+8IEGDGuxScC6Z/ImDpi9sGY2+3OkY=",
-   "pom": "sha256-5O7nf7qD7MAaGyVvTTs9qqx6SbOwnKQpuYOnYosUgT4="
+  "org/codehaus/mojo#animal-sniffer-annotations/1.30.0": {
+   "jar": "sha256-yobKILzmtUQpi8ndSac9ZsaE+PSXgecMQmsrMK/wr38=",
+   "pom": "sha256-suaY9pL5nBCMrV/vTE4kr88P95ZFp6Pn3eNgQlFPBx4="
   },
-  "org/codehaus/mojo#animal-sniffer-parent/1.29.2": {
-   "pom": "sha256-K89xdYe9LGnrAzOZw1PUXBQYP/hYnBPzUwtGsC5Sleo="
+  "org/codehaus/mojo#animal-sniffer-parent/1.30.0": {
+   "pom": "sha256-allyGuTBNsCTTREvdq0PcgNx4F8rrB37fCYg5FqMzdA="
   },
-  "org/codehaus/mojo#animal-sniffer/1.29.2": {
-   "jar": "sha256-H4vKGUpd5gpIGoUQGOI60ljHWue0ooj7K/vQYgfa7bE=",
-   "pom": "sha256-vQFAsrdSCf1TuzHvKzVB1NJB7VFbQKs7wtxsNHuOO64="
+  "org/codehaus/mojo#animal-sniffer/1.30.0": {
+   "jar": "sha256-vRlmPsZ0WGQ7SnOfNGrhhHlFxbwQussx1cUIIEcugx0=",
+   "pom": "sha256-g2sYsx6ks4Su0Mkamf36mnq7LXki2wDy3BYoS4OegL0="
   },
-  "org/codehaus/mojo#mojo-parent/97": {
-   "pom": "sha256-iIsBYq1/q9627jT/YSMCW//jTgZHYdqWLofeXIzOXTk="
+  "org/codehaus/mojo#mojo-parent/98": {
+   "pom": "sha256-txvJPp0cyLq426hmBJoBE3O57VGVVt4/jT/rpETqw+E="
   },
   "org/jetbrains#annotations/13.0": {
    "jar": "sha256-rOKhDcji1f00kl7KwD5JiLLA+FFlDJS4zvSbob0RFHg=",
@@ -352,6 +356,10 @@
   "org/junit#junit-bom/5.14.4": {
    "module": "sha256-il6Y0THefXqtse6Iv9htZuYqfC4qQHSjskmLA9I262Q=",
    "pom": "sha256-Vwbo8poKB/Vu+76koGcHk0FBlLuNJNgUO6Hnh6LzKFY="
+  },
+  "org/junit#junit-bom/5.14.5": {
+   "module": "sha256-6zdgusQpxnQbd9pbkC12CAVBwo6bmRzOiyAuEMdVxTs=",
+   "pom": "sha256-myO/awipdO4pT/prR/msxmyGdtEmXmxGA5lYiUwgOME="
   },
   "org/junit/jupiter#junit-jupiter-api/5.10.1": {
    "jar": "sha256-YNXDmMMtxwObmSglFK1gZAYdhBfPlZofa9IDjMkHyRM=",

@@ -38,7 +38,7 @@ dependencies {
     add(javalite.implementationConfigurationName, "dev.cel:runtime-android:0.15.0")
 
     add(protovalidateJava.implementationConfigurationName, harness.output)
-    add(protovalidateJava.implementationConfigurationName, "build.buf:protovalidate:1.3.1")
+    add(protovalidateJava.implementationConfigurationName, "build.buf:protovalidate:1.4.0")
     add(protovalidateJava.implementationConfigurationName, "dev.cel:cel:0.15.0")
 
     // The cel-java that the compiler type-checks rules with.

@@ -2,7 +2,7 @@
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
 # To regenerate this file, run: ./gradlew :android:dependencies --write-locks
-com.android.tools:r8:9.6.1=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.android.tools:r8:9.6.2=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 com.google.auto.value:auto-value-annotations:1.11.1=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
 com.google.errorprone:error_prone_annotations:2.50.0=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
 com.google.guava:failureaccess:1.0.3=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
@@ -21,8 +21,8 @@ dev.cel:runtime-android:0.15.0=appRuntimeClasspath,conformanceValidateClasspath
 dev.cel:runtime:0.15.0=protocPluginClasspath
 dev.cel:v1alpha1:0.15.0=protocPluginClasspath
 org.antlr:antlr4-runtime:4.13.2=protocPluginClasspath
-org.codehaus.mojo:animal-sniffer-annotations:1.29.2=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
-org.codehaus.mojo:animal-sniffer:1.29.2=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+org.codehaus.mojo:animal-sniffer-annotations:1.30.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+org.codehaus.mojo:animal-sniffer:1.30.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 org.jetbrains.kotlin:kotlin-stdlib:2.5.0=appCompileClasspath,appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
 org.jetbrains:annotations:13.0=appCompileClasspath,appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
 org.jspecify:jspecify:1.0.1=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
