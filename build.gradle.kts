@@ -8,7 +8,7 @@ import org.jetbrains.dokka.gradle.DokkaExtension
 plugins {
     kotlin("jvm") version "2.5.0" apply false
     // the javadoc jars that Maven Central requires, from the libraries' Kotlin API
-    id("org.jetbrains.dokka") version "2.3.0" apply false
+    id("org.jetbrains.dokka") version "2.3.1" apply false
 }
 
 group = "zip.trev.llc"
