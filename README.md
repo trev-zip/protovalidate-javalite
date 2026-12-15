@@ -12,9 +12,11 @@ protovalidate for protobuf-javalite
 
 ## using
 
+Releases are published to Maven Central, and to the [Forgejo Maven registry](https://trev.zip/llc/-/packages?q=zip.trev.llc&type=maven) (`https://trev.zip/api/packages/llc/maven`), which also has the releases from before they went to Maven Central.
+
 ```kotlin
 repositories {
-    maven("https://trev.zip/api/packages/llc/maven")
+    mavenCentral()
 }
 
 dependencies {
