@@ -137,7 +137,7 @@
               export PROTOVALIDATE=${protovalidate}
               export CEL_SPEC=${cel-spec}
               # the conformance suite resolves nothing that check doesn't
-              gradle jar executableJar check :bench:benchDist resolveAndLockAll --write-locks -x :conformance:conformance -x :conformance:shrunkConformance
+              gradle jar executableJar javadocJar check :bench:benchDist resolveAndLockAll --write-locks -x :conformance:conformance -x :conformance:shrunkConformance
               update_script=$(nix build .#default.mitmCache.updateScript --no-link --print-out-paths)
               USE_BWRAP=0 "$update_script"
             '';
@@ -235,9 +235,10 @@
               };
               __darwinAllowLocalNetworking = true;
 
-              gradleBuildTask = "jar executableJar";
+              # javadocJar runs Dokka, so that the javadoc jars Maven Central requires build offline too
+              gradleBuildTask = "jar executableJar javadocJar";
               # the benchmarks' JVM sides, which bench/default.nix builds with these dependencies too
-              gradleUpdateTask = "jar executableJar check :bench:benchDist -x :conformance:conformance -x :conformance:shrunkConformance";
+              gradleUpdateTask = "jar executableJar javadocJar check :bench:benchDist -x :conformance:conformance -x :conformance:shrunkConformance";
               gradleCheckTask = "check";
               doCheck = true;
 
@@ -245,7 +246,10 @@
                 runHook preInstall
 
                 mkdir -p "$out/share/java"
-                cp compiler/build/libs/*.jar protoc-plugin/build/libs/*.jar runtime/build/libs/*.jar "$out/share/java"
+                # not the javadoc jars, which are only for Maven Central
+                for jar in compiler/build/libs/*.jar protoc-plugin/build/libs/*.jar runtime/build/libs/*.jar; do
+                  [[ $jar == *-javadoc.jar ]] || cp "$jar" "$out/share/java"
+                done
 
                 # protoc and buf run the plugin from PATH
                 makeWrapper ${pkgs.jdk25_headless}/bin/java "$out/bin/protoc-gen-protovalidate-javalite" \

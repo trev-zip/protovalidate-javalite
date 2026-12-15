@@ -1,7 +1,7 @@
 name: release
 
 # The version tag that bumper pushes: flake-release releases the default package, whose version is
-# the tag's, and publishes the Gradle build's artifacts to the Forgejo Maven registry.
+# the tag's, and publishes the Gradle build's artifacts to the Forgejo Maven registry and Maven Central.
 on:
   push:
     tags: ["v*"]
@@ -30,11 +30,18 @@ jobs:
 
       # The default package's src has the root build.gradle.kts, whose publications (compiler,
       # runtime and protoc-plugin) flake-release publishes with publishAllPublicationsToFlakeReleaseRepository.
-      - name: Release to Forgejo
+      # MAVEN_CENTRAL_TOKEN makes it publish them to Maven Central too: it checks that each has
+      # sources and javadoc jars and a complete POM, signs them with MAVEN_CENTRAL_SIGNING_KEY,
+      # whose public key must be on a key server, and waits for the Central Portal to publish them.
+      - name: Release to Forgejo and Maven Central
         run: flake-release
         env:
           GIT_TOKEN: ${{ secrets.DOCTOR_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
           PACKAGE_REGISTRY_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          MAVEN_CENTRAL_SIGNING_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          MAVEN_CENTRAL_SIGNING_PASSWORD: ${{ secrets.GPG_PASSWORD }}
           DELETE_OLD_RELEASE_ARTIFACTS: 2
           PACKAGES: packages.x86_64-linux.default

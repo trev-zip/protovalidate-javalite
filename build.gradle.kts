@@ -3,9 +3,12 @@ import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.api.tasks.bundling.AbstractArchiveTask
 import org.gradle.api.tasks.testing.Test
+import org.jetbrains.dokka.gradle.DokkaExtension
 
 plugins {
     kotlin("jvm") version "2.5.0" apply false
+    // the javadoc jars that Maven Central requires, from the libraries' Kotlin API
+    id("org.jetbrains.dokka") version "2.3.0" apply false
 }
 
 group = "zip.trev.llc"
@@ -48,6 +51,23 @@ val descriptions =
  * cel-java, and ports from protovalidate-java, which the published jars hold in META-INF.
  */
 val licenseFiles = files("LICENSE", "LICENSES/Apache-2.0.txt")
+
+/** The published artifacts that are programs rather than libraries, whose javadoc jars only link to the README. */
+val programs = setOf("protoc-plugin")
+
+/**
+ * The javadoc jar's page for a program. It links to the README of the release's own tag, so a published
+ * version keeps pointing at its own docs.
+ */
+fun programJavadoc(
+    artifactId: String,
+    version: String,
+) = """
+    <!doctype html>
+    <title>$artifactId</title>
+    <p>$artifactId is a program, not a library. See
+    <a href="https://trev.zip/llc/protovalidate-javalite/src/tag/v$version/README.md">its README</a>.</p>
+    """.trimIndent()
 
 subprojects {
     group = rootProject.group
@@ -118,6 +138,7 @@ subprojects {
     }
 
     pluginManager.withPlugin("maven-publish") {
+        val artifactName = "protovalidate-javalite-${project.name}"
         extensions.configure<JavaPluginExtension> {
             withSourcesJar()
         }
@@ -127,11 +148,42 @@ subprojects {
                 rename("Apache-2.0.txt", "LICENSE-Apache-2.0.txt")
             }
         }
+
+        // Maven Central requires a javadoc jar beside each jar. The libraries' API is Kotlin, which javadoc
+        // can't read, so Dokka documents it.
+        val documented = project.name !in programs
+        if (documented) {
+            pluginManager.apply("org.jetbrains.dokka")
+            extensions.configure<DokkaExtension> {
+                moduleName.set(artifactName)
+                dokkaSourceSets.configureEach {
+                    // The Nix build has no network for the JDK's and the standard library's package lists.
+                    enableJdkDocumentationLink.set(false)
+                    enableKotlinStdLibDocumentationLink.set(false)
+                    // protoc's buf.validate and compiled-rules classes, which protobuf documents.
+                    suppressedFiles.from(layout.buildDirectory.dir("generated/sources/proto"))
+                }
+            }
+        }
+        val javadocJar =
+            tasks.register<Jar>("javadocJar") {
+                description = "Assembles the javadoc jar that Maven Central requires."
+                archiveClassifier.set("javadoc")
+                if (documented) {
+                    from(tasks.named("dokkaGeneratePublicationHtml"))
+                } else {
+                    from(resources.text.fromString(programJavadoc(artifactName, project.version.toString()))) {
+                        rename { "index.html" }
+                    }
+                }
+            }
+
         extensions.configure<PublishingExtension> {
             publications {
                 create<MavenPublication>("maven") {
-                    artifactId = "protovalidate-javalite-${project.name}"
+                    artifactId = artifactName
                     from(components["java"])
+                    artifact(javadocJar)
                     pom {
                         name.set("protovalidate-javalite-${project.name}")
                         description.set(descriptions.getValue(project.name))
@@ -147,9 +199,18 @@ subprojects {
                                 comments.set("the code copied from protovalidate-java and cel-java, and ported from protovalidate-java")
                             }
                         }
+                        developers {
+                            developer {
+                                id.set("trev")
+                                name.set("Trev")
+                                email.set("me@trev.xyz")
+                                url.set("https://trev.xyz")
+                            }
+                        }
                         scm {
                             url.set("https://trev.zip/llc/protovalidate-javalite")
                             connection.set("scm:git:https://trev.zip/llc/protovalidate-javalite.git")
+                            developerConnection.set("scm:git:https://trev.zip/llc/protovalidate-javalite.git")
                         }
                     }
                 }
