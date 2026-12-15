@@ -24,7 +24,7 @@ the build generates the `buf.validate` and compiled-rules classes with protoc, f
 nix run .#update-deps
 ```
 
-after changing the benchmarks' go dependencies (`bench/go/go.mod`), update `bench/go/go.sum` and `bench/go/gomod2nix.toml`:
+after changing the benchmarks' go dependencies (`bench/go/go.mod`) or updating the `protovalidate` input, whose conformance harness is a go module too, update `bench/go/go.sum` and the modules' `gomod2nix.toml`:
 
 ```sh
 nix run .#update-go-deps

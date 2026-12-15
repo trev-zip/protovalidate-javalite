@@ -29,8 +29,11 @@
     "automerge": true,
     "schedule": ["* * * * 0"], // sunday
     "skipInstalls": false,
+    // it updates the protovalidate input, whose tools module conformance/harness builds from
+    // conformance/harness/gomod2nix.toml, which update-go-deps writes. update-deps builds the
+    // package, which needs the harness, so update-go-deps runs first
     "postUpgradeTasks": {
-      "commands": ["nix run .#update-deps"],
+      "commands": ["nix run .#update-go-deps", "nix run .#update-deps"],
       "executionMode": "branch"
     }
   },

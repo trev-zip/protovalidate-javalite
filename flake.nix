@@ -18,7 +18,7 @@
       inputs.systems.follows = "systems";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # for bench/go's dependencies
+    # for the Go modules' dependencies: bench/go's and protovalidate's conformance harness's
     gomod2nix = {
       url = "github:nix-community/gomod2nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -143,7 +143,9 @@
             '';
           };
 
-          # bench/go's go.sum and gomod2nix.toml, after Renovate updates its go.mod
+          # The Go modules' dependencies, after Renovate updates bench/go/go.mod or the protovalidate
+          # input: bench/go's go.sum and gomod2nix.toml, and the conformance harness's
+          # gomod2nix.toml, from the tools module of the protovalidate input in flake.lock.
           update-go-deps = {
             packages = with pkgs; [
               trev.go
@@ -151,13 +153,21 @@
             ];
             script = ''
               export GOTOOLCHAIN=local
+              tools=$(mktemp -d)
               # the messages' Go code, which isn't in the repository, but which go mod tidy and
               # gomod2nix read the imports of
-              trap 'rm -rf bench/go/gen' EXIT
+              trap 'rm -rf bench/go/gen "$tools"' EXIT
               ${pkgs.lib.getExe self.packages.${system}.bench.generate} bench
-              cd bench/go
-              go mod tidy
-              gomod2nix generate --with-deps
+              (
+                cd bench/go
+                go mod tidy
+                gomod2nix generate --with-deps
+              )
+
+              # gomod2nix writes beside go.mod unless told otherwise, so the read-only module is copied
+              cp -R ${protovalidate}/tools/. "$tools"
+              chmod -R u+w "$tools"
+              GOWORK=off gomod2nix generate --with-deps --dir "$tools" --outdir conformance/harness
             '';
           };
         };
@@ -166,18 +176,8 @@
         packages = {
           # protovalidate's conformance harness, which runs the conformance executor
           # (conformance/) against every case
-          protovalidate-conformance = pkgs.buildGoModule {
-            pname = "protovalidate-conformance";
-            version = "0-unstable";
-            src = protovalidate;
-            modRoot = "tools";
-            subPackages = [ "protovalidate-conformance" ];
-            vendorHash = "sha256-QCreCE7oEkZDI8mlTbOXyh5IdM/ttiEo6UIisrh+h3U=";
-            # The repository is a Go workspace of the one module.
-            env.GOWORK = "off";
-            # The harness's own tests need an executor.
-            doCheck = false;
-            meta.mainProgram = "protovalidate-conformance";
+          protovalidate-conformance = pkgs.callPackage ./conformance/harness {
+            protovalidateSrc = protovalidate;
           };
 
           # nix run .#bench: the benchmarks, beside protovalidate-java and protovalidate-go's
@@ -207,7 +207,8 @@
                   ./bench/proto
                   ./bench/src
                   ./compiler
-                  ./conformance
+                  # the conformance harness is a package of its own
+                  (fileset.difference ./conformance ./conformance/harness)
                   ./proto
                   ./protoc-plugin
                   ./runtime
