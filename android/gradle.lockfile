@@ -2,7 +2,7 @@
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
 # To regenerate this file, run: ./gradlew :android:dependencies --write-locks
-com.android.tools:r8:9.6.2=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+com.android.tools:r8:9.6.3=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 com.google.auto.value:auto-value-annotations:1.11.1=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
 com.google.errorprone:error_prone_annotations:2.50.0=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
 com.google.guava:failureaccess:1.0.3=appRuntimeClasspath,conformanceValidateClasspath,protocPluginClasspath
