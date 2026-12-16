@@ -189,7 +189,7 @@
           default = pkgs.stdenv.mkDerivation (
             final: with pkgs.lib; {
               pname = "protovalidate-javalite";
-              version = "0.1.4";
+              version = "0.1.5";
 
               src = fileset.toSource {
                 root = ./.;
