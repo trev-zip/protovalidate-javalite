@@ -68,8 +68,9 @@
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "kotlin packages"
     },
-    // compiler/.../cel/SelectOptimizer.java is copied from cel-java, and the runtime reads what it
-    // writes, so cel-java is updated by hand, together with it
+    // the runtime reads the field encoding that the compiler's SelectOptimizer writes, which changes
+    // between cel-java versions, so the compiler and runtime are updated together, and by hand, as
+    // cel-java's 0.x releases can break
     {
       "matchManagers": ["gradle"],
       "matchPackageNames": ["dev.cel:*"],

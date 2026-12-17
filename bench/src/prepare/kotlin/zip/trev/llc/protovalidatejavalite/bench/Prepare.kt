@@ -7,7 +7,6 @@
 package zip.trev.llc.protovalidatejavalite.bench
 
 import dev.cel.bundle.CelFactory
-import dev.cel.common.CelOptions
 import dev.cel.common.CelProtoAbstractSyntaxTree
 import dev.cel.common.types.ListType
 import dev.cel.common.types.MapType
@@ -21,7 +20,6 @@ fun main(args: Array<String>) {
     val cel =
         CelFactory
             .plannerCelBuilder()
-            .setOptions(CelOptions.current().enableHeterogeneousNumericComparisons(true).build())
             .setStandardMacros(CelStandardMacro.STANDARD_MACROS)
             .addVar("name", SimpleType.STRING)
             .addVar("email", SimpleType.STRING)

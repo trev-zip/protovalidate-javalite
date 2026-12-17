@@ -7,7 +7,6 @@ package zip.trev.llc.protovalidatejavalite.bench
 
 import bench.v1.BenchValidationRules
 import com.google.protobuf.MessageLite
-import dev.cel.common.CelOptions
 import dev.cel.common.CelProtoAbstractSyntaxTree
 import dev.cel.expr.CheckedExpr
 import dev.cel.runtime.CelLiteRuntimeFactory
@@ -88,7 +87,6 @@ private fun cel(runner: Runner) {
     val runtime =
         CelLiteRuntimeFactory
             .newLiteRuntimeBuilder()
-            .setOptions(CelOptions.current().enableHeterogeneousNumericComparisons(true).build())
             .setStandardFunctions(CelStandardFunctions.ALL_STANDARD_FUNCTIONS)
             .build()
     for ((name, _) in runner.expressions()) {
