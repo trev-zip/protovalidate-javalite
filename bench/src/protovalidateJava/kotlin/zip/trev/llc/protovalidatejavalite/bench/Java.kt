@@ -13,7 +13,6 @@ import build.buf.protovalidate.ValidatorFactory
 import com.google.protobuf.Message
 import com.google.protobuf.Parser
 import dev.cel.bundle.CelFactory
-import dev.cel.common.CelOptions
 import dev.cel.common.types.ListType
 import dev.cel.common.types.MapType
 import dev.cel.common.types.SimpleType
@@ -72,7 +71,6 @@ private fun cel(runner: Runner) {
     val cel =
         CelFactory
             .plannerCelBuilder()
-            .setOptions(CelOptions.current().enableHeterogeneousNumericComparisons(true).build())
             .setStandardMacros(CelStandardMacro.STANDARD_MACROS)
             .addVar("name", SimpleType.STRING)
             .addVar("email", SimpleType.STRING)

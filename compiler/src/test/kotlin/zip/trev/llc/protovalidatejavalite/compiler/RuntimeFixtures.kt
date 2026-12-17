@@ -19,11 +19,11 @@ import dev.cel.expr.CheckedExpr
 import dev.cel.expr.Reference
 import dev.cel.expr.Type
 import dev.cel.optimizer.CelOptimizerFactory
+import dev.cel.optimizer.optimizers.SelectOptimizer
 import dev.cel.parser.CelStandardMacro
 import zip.trev.llc.protovalidatejavalite.compiled.CompiledRules
 import zip.trev.llc.protovalidatejavalite.compiled.MessageType
 import zip.trev.llc.protovalidatejavalite.compiled.Rule
-import zip.trev.llc.protovalidatejavalite.compiler.cel.SelectOptimizer
 import java.io.File
 import build.buf.validate.Rule as CelRule
 

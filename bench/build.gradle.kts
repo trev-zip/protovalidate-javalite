@@ -35,14 +35,14 @@ val protocPluginClasspath =
 dependencies {
     add(javalite.implementationConfigurationName, harness.output)
     add(javalite.implementationConfigurationName, project(":runtime"))
-    add(javalite.implementationConfigurationName, "dev.cel:runtime-android:0.15.0")
+    add(javalite.implementationConfigurationName, "dev.cel:runtime-android:0.16.0")
 
     add(protovalidateJava.implementationConfigurationName, harness.output)
     add(protovalidateJava.implementationConfigurationName, "build.buf:protovalidate:1.4.0")
-    add(protovalidateJava.implementationConfigurationName, "dev.cel:cel:0.15.0")
+    add(protovalidateJava.implementationConfigurationName, "dev.cel:cel:0.16.0")
 
     // The cel-java that the compiler type-checks rules with.
-    add(prepare.implementationConfigurationName, "dev.cel:cel:0.15.0")
+    add(prepare.implementationConfigurationName, "dev.cel:cel:0.16.0")
 
     add(protocPlugin.name, project(":protoc-plugin"))
 }

@@ -9,7 +9,6 @@ import dev.cel.bundle.Cel
 import dev.cel.bundle.CelFactory
 import dev.cel.common.CelAbstractSyntaxTree
 import dev.cel.common.CelMutableAst
-import dev.cel.common.CelOptions
 import dev.cel.common.CelProtoAbstractSyntaxTree
 import dev.cel.common.CelValidationException
 import dev.cel.common.ast.CelConstant
@@ -28,8 +27,8 @@ import dev.cel.optimizer.CelOptimizationException
 import dev.cel.optimizer.CelOptimizer
 import dev.cel.optimizer.CelOptimizerFactory
 import dev.cel.optimizer.optimizers.ConstantFoldingOptimizer
+import dev.cel.optimizer.optimizers.SelectOptimizer
 import dev.cel.parser.CelStandardMacro
-import zip.trev.llc.protovalidatejavalite.compiler.cel.SelectOptimizer
 import java.math.BigDecimal
 import java.time.Instant
 
@@ -50,7 +49,6 @@ internal class ExpressionCompiler(
     private val base: Cel =
         CelFactory
             .plannerCelBuilder()
-            .setOptions(CelOptions.current().enableHeterogeneousNumericComparisons(true).build())
             .setStandardMacros(CelStandardMacro.STANDARD_MACROS)
             .addCompilerLibraries(CelExtensions.strings())
             .addRuntimeLibraries(CelExtensions.strings())

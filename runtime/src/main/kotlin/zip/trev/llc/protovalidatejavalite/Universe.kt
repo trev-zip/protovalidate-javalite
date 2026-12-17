@@ -1,7 +1,6 @@
 package zip.trev.llc.protovalidatejavalite
 
 import com.google.protobuf.ByteString
-import dev.cel.common.CelOptions
 import dev.cel.common.CelProtoAbstractSyntaxTree
 import dev.cel.common.values.ProtoMessageLiteValueProvider
 import dev.cel.runtime.CelLiteRuntime
@@ -107,7 +106,6 @@ internal class Universe(
         val runtime: CelLiteRuntime =
             CelLiteRuntimeFactory
                 .newLiteRuntimeBuilder()
-                .setOptions(CelOptions.current().enableHeterogeneousNumericComparisons(true).build())
                 .setStandardFunctions(CelStandardFunctions.ALL_STANDARD_FUNCTIONS)
                 // protovalidate's library functions, such as isEmail, ported from protovalidate-java.
                 .addFunctionBindings(CustomOverload.create())
