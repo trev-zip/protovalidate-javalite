@@ -8,7 +8,7 @@ plugins {
 
 dependencies {
     // The buf.validate classes extend protobuf-java's, and the compiler's API takes descriptors.
-    api("com.google.protobuf:protobuf-java:4.37.0")
+    api("com.google.protobuf:protobuf-java:4.37.1")
     // CEL's parser, checker and optimizers, which only the full runtime's artifacts have.
     implementation("dev.cel:cel:0.16.0")
 
