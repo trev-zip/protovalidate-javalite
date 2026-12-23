@@ -109,6 +109,18 @@ dependencies {
 
 The runtime's jar holds its rules for R8, which apps apply when they shrink it: they keep the fields of protobuf-javalite messages, which protobuf-javalite finds by name, and the names of their classes, which the runtime finds a message's rules by. Its methods declare the exceptions they throw, for Java callers.
 
+### unsupported in custom rules
+
+The standard rules all work, but custom CEL rules can't use everything that CEL has. These don't compile, so they fail generation:
+
+- **building messages**, such as `this != User{name: 'root'}`. Compare the fields instead: `this.name != 'root'`
+- **optional field selection**, such as `this.?name.orValue('') != 'root'`. Select the field, which has its default value when it is unset, and test whether it is set with `has(this.name)`
+- **selecting a group**, or a message field with editions' `DELIMITED` encoding, such as `this.home.city != ''` or `has(this.home)` where `home` is one. Put the rule on the field itself, or in the group's message, where `this` is the group: `this.city != ''`
+
+This compiles, but fails with a `RuntimeError` when a message is validated:
+
+- **selecting the fields of a message that a `google.protobuf.Any` packs**, such as `this.name == 'x'` on an `Any` that packs a `User`. If the type is known, declare the field with it instead of `Any`. Packed well-known types work: `this <= duration('5s')` on an `Any` that packs a `Duration`
+
 ## design
 
 - **compiled rules**: lite messages carry no descriptors, and cel-java's lite runtime has no CEL parser or checker, so the rules can't be read and compiled on the device as [protovalidate-swift](https://trev.zip/llc/protovalidate-swift) and [protovalidate-erlang](https://trev.zip/llc/protovalidate-erlang) compile them at runtime. `compiler` compiles them where code is generated, on the JVM with protobuf-java and cel-java, and `runtime` checks messages with what it wrote. The two hold the same classes, built for protobuf-java and for protobuf-javalite, so they never share a classpath
