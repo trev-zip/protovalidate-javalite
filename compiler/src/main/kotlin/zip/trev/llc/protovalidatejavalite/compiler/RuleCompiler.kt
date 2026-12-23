@@ -32,6 +32,7 @@ import zip.trev.llc.protovalidatejavalite.compiled.ProtobufOneof
 import zip.trev.llc.protovalidatejavalite.compiled.Rule
 import zip.trev.llc.protovalidatejavalite.compiled.Utf8Field
 import zip.trev.llc.protovalidatejavalite.compiled.Value
+import java.util.function.Consumer
 import build.buf.validate.AnyRules as AnyRulesProto
 import build.buf.validate.Rule as RuleProto
 
@@ -64,14 +65,22 @@ public class RuleCompiler
         /**
          * Compiles the rules of the message types named [typeNames], and of the types they contain. The
          * named types come first in the result, in the order given.
+         *
+         * [warn] is called with each rule among them that compiles, but that is likely to fail when a message
+         * is validated: those that select a field from a `google.protobuf.Any`, which the runtime can only do
+         * when it packs a `google.protobuf.Struct`.
          */
-        public fun compile(typeNames: Iterable<String>): CompiledRules {
+        @JvmOverloads
+        public fun compile(
+            typeNames: Iterable<String>,
+            warn: Consumer<CompilationWarning> = Consumer {},
+        ): CompiledRules {
             val roots =
                 typeNames.distinct().map { name ->
                     requireNotNull(pool.messages[name]) { "the descriptor set has no message type $name" }
                 }
             roots.forEach(::build)
-            return emit(roots)
+            return emit(roots, warn)
         }
 
         // Building: the rules of each type, with the types they embed as descriptors.
@@ -84,6 +93,9 @@ public class RuleCompiler
             val rules = mutableListOf<Rule>()
             val oneofs = mutableListOf<Oneof>()
             val fields = mutableListOf<FieldInfo>()
+
+            /** What is wrong with [rules], if anything, but doesn't fail compilation. */
+            val warnings = mutableListOf<String>()
         }
 
         private class FieldInfo(
@@ -100,6 +112,9 @@ public class RuleCompiler
             val value: Value.Builder,
             var embedded: Descriptor? = null,
         ) {
+            /** What is wrong with the value's rules, if anything, but doesn't fail compilation. */
+            val warnings = mutableListOf<String>()
+
             /** Whether the value has rules of its own, not counting those of the message it embeds. */
             val hasOwnRules get() = value.rulesCount > 0 || value.nativeCount > 0 || value.hasDefinedOnly() || value.hasAny()
         }
@@ -115,6 +130,7 @@ public class RuleCompiler
                 info.rules.clear()
                 info.oneofs.clear()
                 info.fields.clear()
+                info.warnings.clear()
             }
             return info
         }
@@ -125,7 +141,7 @@ public class RuleCompiler
             val messageRules = messageRulesMessage?.let { MessageRules.parseFrom(it.toByteString()) } ?: MessageRules.getDefaultInstance()
             val thisType = StructTypeReference.create(descriptor.fullName)
             for (rule in celRules(messageRules.celExpressionList, messageRules.celList)) {
-                compileRule(rule, thisType, FieldPath.getDefaultInstance())?.let { info.rules += it }
+                compileRule(rule, thisType, FieldPath.getDefaultInstance(), info.warnings)?.let { info.rules += it }
             }
 
             val inMessageOneof = HashSet<String>()
@@ -276,10 +292,16 @@ public class RuleCompiler
                     rule,
                     thisType,
                     path(prefix, FIELD_CEL_EXPRESSION.toBuilder().setIndex(index.toLong()).build()),
+                    info.warnings,
                 )?.let(value::addRules)
             }
             rules.celList.forEachIndexed { index, rule ->
-                compileRule(rule, thisType, path(prefix, FIELD_CEL.toBuilder().setIndex(index.toLong()).build()))?.let(value::addRules)
+                compileRule(
+                    rule,
+                    thisType,
+                    path(prefix, FIELD_CEL.toBuilder().setIndex(index.toLong()).build()),
+                    info.warnings,
+                )?.let(value::addRules)
             }
 
             if (field.javaType == FieldDescriptor.JavaType.MESSAGE && single && !field.isMapField && !isWellKnown(field.messageType)) {
@@ -329,7 +351,7 @@ public class RuleCompiler
                 val predefined = pool.predefinedRules(ruleField)?.let { PredefinedRules.parseFrom(it.toByteString()) } ?: continue
                 val rulePath = path(prefix, setElement, element(ruleField))
                 for (rule in predefined.celList) {
-                    val compiled = compileRule(rule, thisType, rulePath, typeRules, ruleField) ?: continue
+                    val compiled = compileRule(rule, thisType, rulePath, info.warnings, typeRules, ruleField) ?: continue
                     if (!native) {
                         value.addRules(compiled)
                         continue
@@ -364,21 +386,29 @@ public class RuleCompiler
             return set to rules.getField(set) as Message
         }
 
-        /** A rule, compiled, or null if its expression always passes, as a predefined rule can once its values are folded. */
+        /**
+         * A rule, compiled, or null if its expression always passes, as a predefined rule can once its values
+         * are folded. Adds what is wrong with it, but doesn't fail compilation, to [warnings].
+         */
         private fun compileRule(
             rule: RuleProto,
             thisType: CelType,
             rulePath: FieldPath,
+            warnings: MutableList<String>,
             rules: Message? = null,
             ruleField: FieldDescriptor? = null,
         ): Rule? {
-            val checked = expressions.compile(rule.expression, thisType, rules, ruleField) ?: return null
+            val compiled = expressions.compile(rule.expression, thisType, rules, ruleField) ?: return null
+            compiled.selectedFromAnys.mapTo(warnings) { field ->
+                "rule ${rule.id.ifEmpty { rule.expression }} selects field $field from a google.protobuf.Any, " +
+                    "which fails when validating unless the Any packs a google.protobuf.Struct"
+            }
             return Rule
                 .newBuilder()
                 .setId(rule.id)
                 .setMessage(rule.message)
                 .setExpression(rule.expression)
-                .setChecked(checked)
+                .setChecked(compiled.checked)
                 .setRulePath(rulePath)
                 .build()
         }
@@ -399,7 +429,10 @@ public class RuleCompiler
         // Emitting: indexes for the types that the runtime needs, which have rules or strings that must
         // be valid UTF-8.
 
-        private fun emit(roots: List<Descriptor>): CompiledRules {
+        private fun emit(
+            roots: List<Descriptor>,
+            warn: Consumer<CompilationWarning>,
+        ): CompiledRules {
             val built = types.values.toList()
             // A type has rules if it has its own, or embeds a type that has rules.
             val hasRules = HashMap<String, Boolean>()
@@ -449,6 +482,8 @@ public class RuleCompiler
                 if (error != null) {
                     type.compilationError = error
                 } else if (info != null && hasRules[name] == true) {
+                    (info.warnings + info.fields.flatMap { field -> field.values().flatMap { it.warnings } })
+                        .forEach { warn.accept(CompilationWarning(descriptor.file.name, name, it)) }
                     type.addAllRules(info.rules)
                     type.addAllOneofs(info.oneofs)
                     for (field in info.fields) {

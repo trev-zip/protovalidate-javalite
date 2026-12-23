@@ -89,6 +89,35 @@ message Anys {
   google.protobuf.Any allowed = 1 [(buf.validate.field).any = {in: ["type.googleapis.com/fixtures.Leaf"]}];
   google.protobuf.Any blocked = 2 [(buf.validate.field).any = {not_in: ["type.googleapis.com/fixtures.Leaf"]}];
   repeated google.protobuf.Any many = 3 [(buf.validate.field).repeated.items.any = {in: ["type.googleapis.com/fixtures.Leaf"]}];
+  map<string, google.protobuf.Any> by_name = 4;
+}
+
+// Rules that select fields from Anys, which the compiler warns about.
+message AnySelections {
+  option (buf.validate.message).cel = {
+    id: "any_selections.message"
+    message: "one must be x"
+    expression: "!has(this.one) || this.one.value == 'x'"
+  };
+  google.protobuf.Any one = 1;
+  repeated google.protobuf.Any many = 2 [(buf.validate.field).cel = {
+    id: "any_selections.list"
+    message: "must all be x"
+    expression: "this.all(any, any.value == 'x')"
+  }];
+  repeated google.protobuf.Any items = 3 [(buf.validate.field).repeated.items.cel_expression = "has(this.value)"];
+}
+
+// Embeds a type that the compiler warns about.
+message ContainsAnySelections {
+  AnySelections selections = 1;
+}
+
+// Can't be compiled, so there is nothing to warn about.
+message InvalidAnySelections {
+  AnySelections selections = 1;
+  Invalid invalid = 2;
+  google.protobuf.Any any = 3 [(buf.validate.field).cel_expression = "this.value == 'x'"];
 }
 
 message Times {

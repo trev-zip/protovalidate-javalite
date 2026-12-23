@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package example.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/any.proto";
+
+message Request {
+  // Selects a field from an Any, which the plugin warns about.
+  google.protobuf.Any user = 1 [(buf.validate.field).cel = {
+    id: "user_is_x"
+    message: "user must be x"
+    expression: "this.name == 'x'"
+  }];
+}

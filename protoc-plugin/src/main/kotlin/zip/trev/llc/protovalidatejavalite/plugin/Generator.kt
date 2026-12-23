@@ -18,7 +18,8 @@ internal const val ALLOW_COMPILATION_ERRORS = "allow_compilation_errors"
  *
  * Rules that can't be compiled fail generation, unless the `allow_compilation_errors` parameter is
  * given: then they are carried to the runtime, which reports a CompilationError when it validates a
- * message of their type, and [warn] is called with each.
+ * message of their type, and [warn] is called with each. It is also called with the rules that compile, but
+ * that the compiler warns are likely to fail when validating.
  */
 internal fun generate(
     request: CodeGeneratorRequest,
@@ -48,11 +49,13 @@ internal fun generate(
     val compiler = RuleCompiler(FileDescriptorSet.newBuilder().addAllFile(request.protoFileList).build())
     val files = request.protoFileList.associateBy { it.name }
     val errors = mutableListOf<String>()
+    // A type's rules are compiled for every file with a type that contains it, but warned about once.
+    val warnings = mutableSetOf<String>()
     for (name in request.fileToGenerateList) {
         val file = files.getValue(name)
         val types = messageTypes(file)
         if (types.isEmpty()) continue
-        val rules = compiler.compile(types)
+        val rules = compiler.compile(types) { if (warnings.add(it.toString())) warn(it.toString()) }
         val fileErrors = rules.typesList.filter { it.compilationError.isNotEmpty() }.map { "$name: ${it.name}: ${it.compilationError}" }
         if (allowCompilationErrors) fileErrors.forEach(warn) else errors += fileErrors
 

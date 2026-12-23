@@ -75,6 +75,23 @@ class GeneratorTest {
     }
 
     @Test
+    fun warnsAboutFieldsSelectedFromAnysOnce() {
+        val warnings = mutableListOf<String>()
+        // Both files' rules hold those of packed.proto's type.
+        val request = request("example/v1/packed.proto").toBuilder().addFileToGenerate("example/v1/packed_import.proto").build()
+        val response = generate(request) { warnings += it }
+        assertEquals("", response.error)
+        assertEquals(2, response.fileCount)
+        assertEquals(
+            listOf(
+                "example/v1/packed.proto: example.v1.Request: rule user_is_x selects field name from a google.protobuf.Any, " +
+                    "which fails when validating unless the Any packs a google.protobuf.Struct",
+            ),
+            warnings,
+        )
+    }
+
+    @Test
     fun skipsFilesWithoutMessages() {
         val response = generate(request("example/v1/empty.proto"))
         assertEquals("", response.error)

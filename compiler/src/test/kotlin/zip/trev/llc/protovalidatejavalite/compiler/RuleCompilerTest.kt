@@ -194,6 +194,23 @@ class RuleCompilerTest {
     }
 
     @Test
+    fun warnsAboutFieldsSelectedFromAnys() {
+        fun warnings(name: String) =
+            mutableListOf<CompilationWarning>().also { warnings -> compiler.compile(listOf("fixtures.$name")) { warnings += it } }
+
+        val reason = "from a google.protobuf.Any, which fails when validating unless the Any packs a google.protobuf.Struct"
+        val expected =
+            listOf("any_selections.message", "any_selections.list", "has(this.value)")
+                .map { "fixtures/proto3.proto: fixtures.AnySelections: rule $it selects field value $reason" }
+        assertEquals(expected, warnings("AnySelections").map { it.toString() })
+        // Each compilation warns about the types it contains, even those that another has compiled.
+        assertEquals(expected, warnings("ContainsAnySelections").map { it.toString() })
+        assertEquals(emptyList(), warnings("Anys"))
+        // A type that can't be compiled carries no rules.
+        assertEquals(emptyList(), warnings("InvalidAnySelections"))
+    }
+
+    @Test
     fun compilesRequiredAndIgnore() {
         val required = compile("Required").type("Required")
         assertTrue(required.field(1).required)

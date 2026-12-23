@@ -138,4 +138,59 @@ class JsonAndAnyTest {
         val error = assertFailsWith<RuntimeError> { validator.validate(leaf) }
         assertTrue("json.leaf" in error.message!!, error.message)
     }
+
+    @Test
+    fun cannotSelectFieldsOfMessagesInAListOfAnys() {
+        val leaf =
+            any(
+                "type.googleapis.com/fixtures.Leaf",
+                Proto3.Leaf
+                    .newBuilder()
+                    .setValue("x")
+                    .build(),
+            )
+
+        fun fails(
+            rule: String,
+            message: Proto3.AnySelections.Builder,
+        ) {
+            val error = assertFailsWith<RuntimeError> { validator.validate(message.build()) }
+            assertTrue(rule in error.message!!, error.message)
+        }
+        fails("any_selections.message", Proto3.AnySelections.newBuilder().setOne(leaf))
+        fails("any_selections.list", Proto3.AnySelections.newBuilder().addMany(leaf))
+        fails("has(this.value)", Proto3.AnySelections.newBuilder().addItems(leaf))
+    }
+
+    @Test
+    fun selectsKeysOfAStructAnAnyPacks() {
+        fun packed(value: String) =
+            any("type.googleapis.com/google.protobuf.Struct", Struct.newBuilder().putFields("value", string(value)).build())
+        assertEquals(
+            emptyList(),
+            violations(
+                Proto3.Json
+                    .newBuilder()
+                    .setLeaf(packed("x"))
+                    .build(),
+            ),
+        )
+        assertEquals(
+            listOf("leaf: must be a leaf of x"),
+            violations(
+                Proto3.Json
+                    .newBuilder()
+                    .setLeaf(packed("y"))
+                    .build(),
+            ),
+        )
+        validator.validate(
+            Proto3.AnySelections
+                .newBuilder()
+                .setOne(packed("x"))
+                .addMany(packed("x"))
+                .addItems(packed("x"))
+                .build(),
+        )
+    }
 }

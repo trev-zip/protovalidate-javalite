@@ -37,6 +37,12 @@ internal class CompileException(
     message: String,
 ) : Exception(message)
 
+/** An expression, compiled, and the names of the fields it selects from `google.protobuf.Any` values. */
+internal class CompiledExpression(
+    val checked: CheckedExpr,
+    val selectedFromAnys: Set<String>,
+)
+
 /**
  * Compiles rules' CEL expressions into what the runtime evaluates: type-checked, with the `rules` and
  * `rule` variables folded into constants, constant subexpressions such as the standard rules' message
@@ -88,7 +94,7 @@ internal class ExpressionCompiler(
         thisType: CelType,
         rules: Message? = null,
         rule: FieldDescriptor? = null,
-    ): CheckedExpr? {
+    ): CompiledExpression? {
         val environment = environment(thisType)
         try {
             val parsed = CelMutableAst.fromCelAst(environment.cel.parse(expression).ast)
@@ -106,7 +112,11 @@ internal class ExpressionCompiler(
             if (alwaysPasses(checked)) return null
             checked = restoreLiterals(checked, environment.cel)
             checkLiteRuntimeCanEvaluate(checked)
-            return CelProtoAbstractSyntaxTree.fromCelAst(environment.selector.optimize(checked)).toCheckedExpr()
+            return CompiledExpression(
+                CelProtoAbstractSyntaxTree.fromCelAst(environment.selector.optimize(checked)).toCheckedExpr(),
+                // Before the select optimizer, which replaces the selections.
+                fieldsSelectedFromAnys(checked),
+            )
         } catch (e: CelValidationException) {
             throw CompileException("failed to compile expression $expression: ${e.message}")
         } catch (e: CelOptimizationException) {
