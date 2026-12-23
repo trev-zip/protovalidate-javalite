@@ -56,7 +56,7 @@ dependencies {
     implementation("com.android.tools:r8:9.6.3")
     implementation("org.codehaus.mojo:animal-sniffer:1.30.0")
 
-    add(apiSignature.name, "com.toasttab.android:gummy-bears-api-24:0.16.0:coreLib2@signature")
+    add(apiSignature.name, "com.toasttab.android:gummy-bears-api-24:0.17.0:coreLib2@signature")
     add(protocPlugin.name, project(":protoc-plugin"))
     add(conformanceValidate.name, project(path = ":conformance", configuration = "validateElements"))
     add(app.implementationConfigurationName, project(":runtime"))
