@@ -360,10 +360,10 @@
    "jar": "sha256-nsdbnlmX8rzStSL6K+fmRrvIQCZfBoX9yATUd3PKxoE=",
    "pom": "sha256-aOcJYl+A3SpkdTOhosarjnUrEi6G7n3E6GpXd9MKWUo="
   },
-  "com/toasttab/android#gummy-bears-api-24/0.17.0": {
-   "pom": "sha256-mA20nJuR0DgdKUi7VwkHPB/yhmeGQq1ViAUiLw8u6BI="
+  "com/toasttab/android#gummy-bears-api-24/0.18.1": {
+   "pom": "sha256-ZjkbqfWFoMGqVfmvNfl2Op9z+XXqUBcQNC4tnY34dAs="
   },
-  "com/toasttab/android/gummy-bears-api-24/0.17.0/gummy-bears-api-24-0.17.0-coreLib2": {
+  "com/toasttab/android/gummy-bears-api-24/0.18.1/gummy-bears-api-24-0.18.1-coreLib2": {
    "signature": "sha256-gr/xFpf0colao9eOCfWnng4KMHWKtdChpjWusHCSWbo="
   },
   "dev/cel#cel/0.16.0": {
