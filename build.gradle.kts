@@ -12,7 +12,7 @@ plugins {
 }
 
 group = "zip.trev.llc"
-version = "0.2.0"
+version = "0.2.1"
 
 /**
  * protovalidate's protos, from the bufbuild/protovalidate flake input that the dev shell and the
