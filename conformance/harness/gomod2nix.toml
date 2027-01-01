@@ -68,8 +68,8 @@ cachePackages = [
 
 [mod]
   [mod.'cel.dev/cel-go']
-    version = 'v0.33.4'
-    hash = 'sha256-GMRWHdIPPEfI5dHNQM0gc1fzE5Uf56TXkLThnBj3k18='
+    version = 'v0.33.5'
+    hash = 'sha256-zOerYpGWz7hMpgpbExS2U1v2weWRyezBWzaIExv02Sc='
 
   [mod.'cel.dev/expr']
     version = 'v0.25.1'
@@ -104,8 +104,8 @@ cachePackages = [
     hash = 'sha256-exsN7AZ9kxJ+V5TK5XewgUVKAu3L0FqmNe95mlPMMSI='
 
   [mod.'golang.org/x/text']
-    version = 'v0.22.0'
-    hash = 'sha256-kUwLNFk9K/YuWmO5/u2IshrmhT2CCuk+mAShSlTTeZo='
+    version = 'v0.39.0'
+    hash = 'sha256-jQR8eNeC6HIFxRdEbF3EAUcoCOvpSJ/latXSqt5w0YA='
 
   [mod.'google.golang.org/genproto/googleapis/api']
     version = 'v0.0.0-20240826202546-f6391c0de4c7'
